@@ -43,11 +43,11 @@ describe("selectClearTargets", () => {
 
 describe("formatClearResult", () => {
   it("reports deleted vs skipped reasons", () => {
-    assert.equal(formatClearResult(3, 0, 0), "Deleted **3** message(s).");
+    assert.equal(formatClearResult(3, 0, 0), "**3** bericht(en) verwijderd.");
     assert.equal(
       formatClearResult(2, 1, 3),
-      "Deleted **2** message(s). Skipped 4 (1 pinned, 3 older than 14 days)."
+      "**2** bericht(en) verwijderd. 4 overgeslagen (1 vastgezet, 3 ouder dan 14 dagen)."
     );
-    assert.equal(formatClearResult(0, 2, 0), "Deleted **0** message(s). Skipped 2 (2 pinned).");
+    assert.equal(formatClearResult(0, 2, 0), "**0** bericht(en) verwijderd. 2 overgeslagen (2 vastgezet).");
   });
 });

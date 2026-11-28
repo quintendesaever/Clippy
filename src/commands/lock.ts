@@ -15,7 +15,7 @@ import {
 const lock: Command = {
   data: new SlashCommandBuilder()
     .setName("lock")
-    .setDescription("Prevent @everyone from sending messages in this channel.")
+    .setDescription("Voorkom dat @everyone berichten verstuurt in dit kanaal.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
     .setDMPermission(false),
   async execute(interaction) {
@@ -35,7 +35,7 @@ const lock: Command = {
       interaction,
       channel,
       [PermissionFlagsBits.ManageChannels],
-      "Manage Channels"
+      "Kanalen beheren"
     );
     if (!userPerm.ok) {
       await replyEphemeral(interaction, userPerm.message);
@@ -46,7 +46,7 @@ const lock: Command = {
       channel,
       interaction.client.user?.id,
       [PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageChannels],
-      "Manage Roles or Manage Channels",
+      "Rollen beheren of Kanalen beheren",
       "any"
     );
     if (!botPerm.ok) {
@@ -58,24 +58,25 @@ const lock: Command = {
       await channel.permissionOverwrites.edit(
         guild.guild.roles.everyone,
         { SendMessages: false },
-        { reason: `Locked by ${interaction.user.tag} via /lock` }
+        { reason: `Vergrendeld door ${interaction.user.tag} via /lock` }
       );
     } catch (err) {
       const mapped = formatDiscordApiError(err);
-      await replyEphemeral(interaction, mapped ?? "Could not lock this channel. Try again later.");
+      await replyEphemeral(interaction, mapped ?? "Kon dit kanaal niet vergrendelen. Probeer het later opnieuw.");
       return;
     }
 
     await interaction.reply({
-      content: "This channel is locked. Members without an overwrite cannot send messages.",
+      content:
+        "Dit kanaal is vergrendeld. Leden zonder eigen kanaalpermissie kunnen geen berichten meer versturen.",
     });
 
     void logBotAction(interaction.client, {
       guildId: guild.guildId,
-      title: "Channel locked",
+      title: "Kanaal vergrendeld",
       actor: { id: interaction.user.id, tag: interaction.user.tag },
       target: `#${channel.name}`,
-      details: "Set @everyone Send Messages to deny.",
+      details: "Berichten versturen voor @everyone op weigeren gezet.",
     }).catch(() => {});
   },
 };

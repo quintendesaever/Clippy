@@ -1,4 +1,4 @@
-import type { Client, Collection } from "discord.js";
+import { MessageFlags, type Client, type Collection } from "discord.js";
 import type { Command } from "./types/command.js";
 import { logCommandError } from "./audit/events.js";
 import { handleTimetableButton } from "./calendar/interactions.js";
@@ -72,8 +72,8 @@ export function registerInteractionHandler(client: Client, commands: Collection<
     if (!command) {
       console.warn(`No handler for slash command: ${interaction.commandName}`);
       const payload = {
-        content: "This command is not available on the running bot version. Ask an admin to redeploy.",
-        ephemeral: true,
+        content: "Dit commando is momenteel niet beschikbaar. Probeer het later opnieuw of laat het een beheerder weten.",
+        flags: MessageFlags.Ephemeral as const,
       };
       if (interaction.replied || interaction.deferred) {
         await interaction.followUp(payload).catch(() => {});
@@ -108,7 +108,10 @@ export function registerInteractionHandler(client: Client, commands: Collection<
         error: err,
         user: interaction.user,
       });
-      const payload = { content: "Something went wrong.", ephemeral: true };
+      const payload = {
+        content: "Er ging iets mis bij dit commando. Probeer het later opnieuw; blijft het misgaan, laat het een beheerder weten.",
+        flags: MessageFlags.Ephemeral as const,
+      };
       if (interaction.replied || interaction.deferred) {
         await interaction.followUp(payload).catch(() => {});
       } else {
