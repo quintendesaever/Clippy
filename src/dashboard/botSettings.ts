@@ -179,7 +179,8 @@ export async function applyBotSettingsPatch(
       { onConflict: "guild_id" }
     );
     if (error) {
-      return { ok: false, status: 500, error: error.message };
+      console.error("bot-settings: saving timezone failed", error);
+      return { ok: false, status: 500, error: "Tijdzone opslaan mislukt. Probeer het later opnieuw." };
     }
   }
 

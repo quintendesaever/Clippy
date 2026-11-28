@@ -5,7 +5,9 @@ import {
   type ChatInputCommandInteraction,
 } from "discord.js";
 import type { Command } from "../types/command.js";
-import { getGuildTimezone, formatInTimezone } from "../stats/helpers.js";
+import { getGuildTimezone } from "../stats/helpers.js";
+import { botSettingsLink, formatDiscordDateTime } from "../embeds.js";
+import { buildF1StatusEmbed, F1_STAGE_LABELS, type F1StatusMeeting } from "../admin/replyEmbeds.js";
 import { getF1Timing, isF1TestMode, TEST_F1_TIMING } from "../f1/config.js";
 import { resolvePredictionUrl } from "../f1/predictionUrl.js";
 import { getF1ReminderSettings } from "../f1/reminderStorage.js";
@@ -22,8 +24,8 @@ import {
   sendF1TestPreview,
 } from "../f1/testPreview.js";
 
-function fmt(date: Date | null | undefined, timezone: string): string {
-  return date ? formatInTimezone(date, timezone) : "`n/a`";
+function fmt(date: Date | null | undefined): string {
+  return date ? formatDiscordDateTime(date) : "onbekend";
 }
 
 async function handleStatus(interaction: ChatInputCommandInteraction) {
@@ -36,20 +38,7 @@ async function handleStatus(interaction: ChatInputCommandInteraction) {
   const timezone = await getGuildTimezone(guildId);
   const predictionUrl = resolvePredictionUrl(settings?.prediction_url, process.env.F1_PREDICTION_URL);
 
-  const parts: string[] = [];
-  parts.push(`Enabled: **${settings?.enabled ? "yes" : "no"}**`);
-  parts.push(`Channel: ${settings?.channel_id ? `<#${settings.channel_id}>` : "`not set`"}`);
-  parts.push(`Role: ${settings?.role_id ? `<@&${settings.role_id}>` : "`not set`"}`);
-  parts.push(
-    `Prediction URL: ${predictionUrl ? "configured" : "`not set` (Make predictions button omitted)"}`
-  );
-  parts.push(`Timezone: **${timezone}**`);
-  parts.push(`Job test mode: **${isF1TestMode() ? "yes (short offsets; dates are not shifted)" : "no"}**`);
-  parts.push(`Active message ID: ${settings?.active_message_id ?? "`none`"}`);
-  parts.push(`Last stage sent: **${settings?.last_stage_sent ?? "none"}**`);
-  parts.push(`Stored meeting id: ${settings?.current_meeting_id ?? "`none`"}`);
-  parts.push("_Configure channel/role/URL in the dashboard under Beheer → Bot._");
-
+  let statusMeeting: F1StatusMeeting | null = null;
   if (meeting) {
     const schedule = buildStageSchedule(meeting, timing);
     const next = nextScheduledAction(
@@ -58,29 +47,36 @@ async function handleStatus(interaction: ChatInputCommandInteraction) {
       settings?.last_stage_sent ?? null,
       settings?.current_meeting_id ?? null
     );
-    const relevant = latestRelevantStage(now, schedule);
-    parts.push(`Current/next meeting: **${meeting.name}** (\`${meeting.id}\`)`);
-    parts.push(`Qualifying: ${fmt(usableQualifying(meeting)?.dateStart, timezone)}`);
-    parts.push(`Prediction deadline: ${fmt(schedule.predictionDeadline, timezone)}`);
-    parts.push(`Race start: ${fmt(usableRace(meeting)?.dateStart, timezone)}`);
-    if (meeting.sprint && !meeting.sprint.cancelled) {
-      parts.push(`Sprint: ${fmt(meeting.sprint.dateStart, timezone)}`);
-    }
-    parts.push(`Latest relevant stage now: **${relevant ?? "none"}**`);
-    parts.push(`Next reminder stage: **${next.stage}**`);
-    parts.push(`Next scheduled action: ${next.label}${next.at ? ` (${fmt(next.at, timezone)})` : ""}`);
-    if (next.waitingForResults) {
-      parts.push(
-        `Results retry: waiting for published results/standings until ${fmt(schedule.resultsGiveUpAt, timezone)}`
-      );
-    } else if (schedule.resultsCheckAt && now.getTime() < schedule.resultsCheckAt.getTime()) {
-      parts.push(`Results check starts: ${fmt(schedule.resultsCheckAt, timezone)}`);
-    }
-  } else {
-    parts.push("Current/next meeting: `none`");
+    statusMeeting = {
+      id: meeting.id,
+      name: meeting.name,
+      qualifyingAt: usableQualifying(meeting)?.dateStart ?? null,
+      predictionDeadline: schedule.predictionDeadline,
+      sprintAt: meeting.sprint && !meeting.sprint.cancelled ? meeting.sprint.dateStart : null,
+      raceAt: usableRace(meeting)?.dateStart ?? null,
+      latestStage: latestRelevantStage(now, schedule),
+      next: { stage: next.stage, at: next.at, waitingForResults: next.waitingForResults },
+      resultsGiveUpAt: schedule.resultsGiveUpAt,
+      resultsCheckStartsAt:
+        schedule.resultsCheckAt && now.getTime() < schedule.resultsCheckAt.getTime()
+          ? schedule.resultsCheckAt
+          : null,
+    };
   }
 
-  await interaction.editReply({ content: parts.join("\n") });
+  const embed = buildF1StatusEmbed({
+    enabled: Boolean(settings?.enabled),
+    channelId: settings?.channel_id ?? null,
+    roleId: settings?.role_id ?? null,
+    hasPredictionUrl: Boolean(predictionUrl),
+    timezone,
+    testMode: isF1TestMode(),
+    lastStageSent: settings?.last_stage_sent ?? null,
+    storedMeetingId: settings?.current_meeting_id ?? null,
+    activeMessageId: settings?.active_message_id ?? null,
+    meeting: statusMeeting,
+  });
+  await interaction.editReply({ embeds: [embed] });
 }
 
 async function handleTestSchedule(interaction: ChatInputCommandInteraction) {
@@ -89,32 +85,32 @@ async function handleTestSchedule(interaction: ChatInputCommandInteraction) {
   const now = new Date();
   const meeting = await resolveMeetingForPreview(now);
   if (!meeting) {
-    await interaction.editReply("Couldn't find a Grand Prix to describe.");
+    await interaction.editReply("Er is geen Grand Prix gevonden om te beschrijven.");
     return;
   }
 
   const real = buildStageSchedule(meeting);
   const compressed = buildStageSchedule(meeting, TEST_F1_TIMING);
   const parts = [
-    `**${meeting.name}** — how to test without waiting for the real weekend`,
+    `**${meeting.name}** — zo test je zonder op het echte raceweekend te wachten`,
     "",
-    "Immediate Discord previews (recommended):",
+    "Direct een voorbeeld in Discord (aanbevolen):",
     "`/f1-reminder test-send stage:predictions_open`",
     "`/f1-reminder test-send stage:final_prediction`",
     "`/f1-reminder test-send stage:race_soon`",
     "`/f1-reminder test-send stage:results`",
-    "Those use the real delete→send→persist lifecycle, mention the role on reminders, and **do not** mark the real schedule as sent.",
+    "Deze gebruiken de echte cyclus (oud bericht verwijderen, nieuw versturen, opslaan), vermelden de rol bij herinneringen en markeren de echte planning **niet** als verstuurd.",
     "",
-    `Real production schedule (${timezone}):`,
-    `• Predictions open: ${fmt(real.predictionsOpenAt, timezone)}`,
-    `• Final reminder: ${fmt(real.finalPredictionAt, timezone)}`,
-    `• Deadline: ${fmt(real.predictionDeadline, timezone)}`,
-    `• Race soon: ${fmt(real.raceSoonAt, timezone)}`,
-    `• Results check: ${fmt(real.resultsCheckAt, timezone)}`,
+    `Echte planning (tijdzone ${timezone}):`,
+    `• Voorspellingen open: ${fmt(real.predictionsOpenAt)}`,
+    `• Laatste herinnering: ${fmt(real.finalPredictionAt)}`,
+    `• Deadline voorspellingen: ${fmt(real.predictionDeadline)}`,
+    `• Race begint bijna: ${fmt(real.raceSoonAt)}`,
+    `• Uitslagcontrole: ${fmt(real.resultsCheckAt)}`,
     "",
-    "`F1_REMINDER_TEST=1` only shortens poll/offset constants. It does **not** move this Grand Prix to today, so the job still waits for the real session times. Do not enable it in production if you want the real 3-day / 3-hour windows.",
+    "`F1_REMINDER_TEST=1` verkort alleen de wacht- en offsettijden. Het verplaatst deze Grand Prix **niet** naar vandaag, dus de job wacht nog steeds op de echte sessietijden. Zet het niet aan in productie als je de echte vensters van 3 dagen en 3 uur wilt houden.",
     "",
-    `Compressed offsets applied to the same dates (still not shifted): open ${fmt(compressed.predictionsOpenAt, timezone)}, final ${fmt(compressed.finalPredictionAt, timezone)}.`,
+    `Verkorte offsets op dezelfde datums (niet verschoven): open ${fmt(compressed.predictionsOpenAt)}, laatste herinnering ${fmt(compressed.finalPredictionAt)}.`,
   ];
   await interaction.editReply({ content: parts.join("\n") });
 }
@@ -122,42 +118,42 @@ async function handleTestSchedule(interaction: ChatInputCommandInteraction) {
 const f1Reminder: Command = {
   data: new SlashCommandBuilder()
     .setName("f1-reminder")
-    .setDescription("Inspect and test F1 prediction reminders (settings live in the dashboard).")
+    .setDescription("Bekijk en test de F1-herinneringen (instellingen staan in het dashboard).")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand((sub) =>
-      sub.setName("status").setDescription("Show F1 reminder settings and scheduler state.")
+      sub.setName("status").setDescription("Toon de F1-instellingen en de status van de planning.")
     )
     .addSubcommand((sub) =>
       sub
         .setName("test-schedule")
-        .setDescription("Explain how to test each F1 stage without waiting for a race weekend.")
+        .setDescription("Leg uit hoe je elke F1-fase test zonder op een raceweekend te wachten.")
     )
     .addSubcommand((sub) =>
       sub
         .setName("test-send")
-        .setDescription("Preview a reminder stage in the F1 channel without advancing the real schedule.")
+        .setDescription("Toon een voorbeeld van een herinnering in het F1-kanaal zonder de planning te wijzigen.")
         .addStringOption((opt) =>
           opt
             .setName("stage")
-            .setDescription("Which stage to preview. Defaults to predictions_open.")
+            .setDescription("Welke fase je wilt testen (standaard: voorspellingen open)")
             .addChoices(
-              { name: "predictions_open", value: "predictions_open" },
-              { name: "final_prediction", value: "final_prediction" },
-              { name: "race_soon", value: "race_soon" },
-              { name: "results", value: "results" }
+              { name: F1_STAGE_LABELS.predictions_open, value: "predictions_open" },
+              { name: F1_STAGE_LABELS.final_prediction, value: "final_prediction" },
+              { name: F1_STAGE_LABELS.race_soon, value: "race_soon" },
+              { name: F1_STAGE_LABELS.results, value: "results" }
             )
         )
     ),
   async execute(interaction) {
     if (!interaction.isChatInputCommand() || !interaction.guild || !interaction.guildId) {
       await interaction.reply({
-        content: "This command can only be used in a server.",
+        content: "Dit commando werkt alleen in een server.",
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const sub = interaction.options.getSubcommand();
     const guildId = interaction.guildId;
@@ -175,7 +171,7 @@ const f1Reminder: Command = {
     if (sub === "test-send") {
       const rawStage = interaction.options.getString("stage") ?? "predictions_open";
       if (!isF1TestStage(rawStage)) {
-        await interaction.editReply(`Unknown stage. Use one of: ${F1_TEST_STAGES.join(", ")}.`);
+        await interaction.editReply(`Onbekende fase. Kies er één uit: ${F1_TEST_STAGES.join(", ")}.`);
         return;
       }
 
@@ -186,22 +182,24 @@ const f1Reminder: Command = {
       });
       if (!result.ok) {
         const hints: Record<string, string> = {
-          channel_and_role_required: "Please set both a channel and a role first (Beheer → Bot).",
-          no_meeting: "Couldn't find a Grand Prix to preview.",
+          channel_and_role_required: `Stel eerst een kanaal en een rol in via ${botSettingsLink()}.`,
+          no_meeting: "Er is geen Grand Prix gevonden om te previewen.",
         };
-        await interaction.editReply(hints[result.reason] ?? `Could not send the test message (${result.reason}).`);
+        const hint = hints[result.reason];
+        if (!hint) console.error("f1-reminder: test-send failed", result.reason);
+        await interaction.editReply(hint ?? "Het testbericht kon niet worden verstuurd. Probeer het later opnieuw.");
         return;
       }
 
+      const labels: Record<string, string> = F1_STAGE_LABELS;
+      const previous = result.previousStage ? (labels[result.previousStage] ?? result.previousStage) : "geen";
       await interaction.editReply(
-        `Sent **${rawStage}** preview for **${result.meetingName}** in the F1 channel (message \`${result.messageId}\`). Real schedule stage is unchanged (\`${result.previousStage ?? "none"}\`).`
+        `Voorbeeld van **${F1_STAGE_LABELS[rawStage]}** verstuurd voor **${result.meetingName}** in het F1-kanaal (bericht \`${result.messageId}\`). De echte planning blijft ongewijzigd (laatste fase: ${previous}).`
       );
       return;
     }
 
-    await interaction.editReply(
-      "Unknown subcommand. Configure F1 settings in the dashboard (Beheer → Bot), then redeploy commands if options look stale."
-    );
+    await interaction.editReply("Onbekend subcommando. Kies het commando opnieuw uit de lijst.");
   },
 };
 

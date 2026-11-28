@@ -11,10 +11,7 @@ import {
   loadBotSettingsPayload,
   type BotSettingsLogging,
   type BotSettingsPatch,
-  type BotSettingsPayload,
 } from "../dashboard/botSettings.js";
-import { getPublicDashboardUrl } from "../config.js";
-import { formatMinutesAsHhmm } from "../library/time.js";
 import {
   formatDiscordApiError,
   hasRequiredPermissions,
@@ -23,6 +20,7 @@ import {
   requireGuild,
   resolveGuildMember,
 } from "../admin/discordPerms.js";
+import { buildConfigEmbed } from "../admin/replyEmbeds.js";
 
 const LOGGING_CATEGORY_PATCH: Record<
   string,
@@ -37,32 +35,6 @@ const LOGGING_CATEGORY_PATCH: Record<
   bot_config: "logBotConfig",
   command_errors: "logCommandErrors",
 };
-
-function onOff(value: boolean): string {
-  return value ? "on" : "off";
-}
-
-function formatConfigShow(settings: BotSettingsPayload): string {
-  const log = settings.logging;
-  const channel = log.channelId ? `<#${log.channelId}>` : "`not set`";
-  const libraryChannel = settings.library.channelId ? `<#${settings.library.channelId}>` : "`not set`";
-  const hours = `${formatMinutesAsHhmm(settings.library.openMinutes)}–${formatMinutesAsHhmm(settings.library.closeMinutes)}`;
-  const dashboardUrl = `${getPublicDashboardUrl()}/admin/bot`;
-  return [
-    "**Clippy server config**",
-    `Timezone: **${settings.timezone}**`,
-    `Library: **${settings.library.enabled ? "enabled" : "disabled"}** in ${libraryChannel} · ${hours}`,
-    `Logging: **${log.enabled ? "enabled" : "disabled"}** in ${channel}`,
-    `• members: ${onOff(log.logMembers)}`,
-    `• roles: ${onOff(log.logRoles)}`,
-    `• channels: ${onOff(log.logChannels)}`,
-    `• bot_config: ${onOff(log.logBotConfig)}`,
-    `• command_errors: ${onOff(log.logCommandErrors)}`,
-    "",
-    "F1 reminders: Beheer → Bot or `/f1-reminder status`.",
-    `Dashboard: ${dashboardUrl}`,
-  ].join("\n");
-}
 
 function actorOf(interaction: ChatInputCommandInteraction) {
   return { id: interaction.user.id, tag: interaction.user.tag };
@@ -80,41 +52,41 @@ async function applyPatch(
     await interaction.editReply(result.error);
     return;
   }
-  await interaction.editReply(formatConfigShow(result.settings));
+  await interaction.editReply({ embeds: [buildConfigEmbed(result.settings)] });
 }
 
 const config: Command = {
   data: new SlashCommandBuilder()
     .setName("config")
-    .setDescription("Show or update Clippy server settings.")
+    .setDescription("Bekijk of wijzig de instellingen van Clippy.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false)
-    .addSubcommand((sub) => sub.setName("show").setDescription("Show the current Clippy server config."))
+    .addSubcommand((sub) => sub.setName("show").setDescription("Toon de huidige instellingen van Clippy."))
     .addSubcommand((sub) =>
       sub
         .setName("timezone")
-        .setDescription("Set the server timezone used by Clippy.")
+        .setDescription("Stel de tijdzone van de server in.")
         .addStringOption((opt) =>
           opt
             .setName("iana")
-            .setDescription("IANA timezone name, e.g. Europe/Brussels")
+            .setDescription("IANA-tijdzone, bijvoorbeeld Europe/Brussels")
             .setRequired(true)
         )
     )
     .addSubcommandGroup((group) =>
       group
         .setName("logging")
-        .setDescription("Configure Discord audit logging.")
-        .addSubcommand((sub) => sub.setName("enable").setDescription("Enable audit logging."))
-        .addSubcommand((sub) => sub.setName("disable").setDescription("Disable audit logging."))
+        .setDescription("Beheer de logging van serveractiviteit.")
+        .addSubcommand((sub) => sub.setName("enable").setDescription("Zet de logging aan."))
+        .addSubcommand((sub) => sub.setName("disable").setDescription("Zet de logging uit."))
         .addSubcommand((sub) =>
           sub
             .setName("channel")
-            .setDescription("Set the channel where audit logs are posted.")
+            .setDescription("Kies het kanaal waar de logs worden geplaatst.")
             .addChannelOption((opt) =>
               opt
                 .setName("channel")
-                .setDescription("Text or announcement channel for audit logs")
+                .setDescription("Tekst- of aankondigingskanaal voor de logs")
                 .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
                 .setRequired(true)
             )
@@ -122,26 +94,26 @@ const config: Command = {
         .addSubcommand((sub) =>
           sub
             .setName("category")
-            .setDescription("Turn one audit log category on or off.")
+            .setDescription("Zet één logcategorie aan of uit.")
             .addStringOption((opt) =>
               opt
                 .setName("name")
-                .setDescription("Which category to toggle")
+                .setDescription("Welke categorie je wilt wijzigen")
                 .setRequired(true)
                 .addChoices(
-                  { name: "members", value: "members" },
-                  { name: "roles", value: "roles" },
-                  { name: "channels", value: "channels" },
-                  { name: "bot_config", value: "bot_config" },
-                  { name: "command_errors", value: "command_errors" }
+                  { name: "Leden", value: "members" },
+                  { name: "Rollen", value: "roles" },
+                  { name: "Kanalen", value: "channels" },
+                  { name: "Bot-instellingen", value: "bot_config" },
+                  { name: "Commandofouten", value: "command_errors" }
                 )
             )
             .addStringOption((opt) =>
               opt
                 .setName("state")
-                .setDescription("on or off")
+                .setDescription("Aan of uit")
                 .setRequired(true)
-                .addChoices({ name: "on", value: "on" }, { name: "off", value: "off" })
+                .addChoices({ name: "Aan", value: "on" }, { name: "Uit", value: "off" })
             )
         )
     ),
@@ -155,7 +127,7 @@ const config: Command = {
     const member = await resolveGuildMember(interaction);
     const userPerms = member?.permissions ?? interaction.memberPermissions;
     if (!hasRequiredPermissions(userPerms, [PermissionFlagsBits.ManageGuild])) {
-      await replyEphemeral(interaction, missingUserPermissionMessage("Manage Server"));
+      await replyEphemeral(interaction, missingUserPermissionMessage("Server beheren"));
       return;
     }
 
@@ -184,7 +156,7 @@ const config: Command = {
           const state = interaction.options.getString("state", true);
           const key = LOGGING_CATEGORY_PATCH[name];
           if (!key) {
-            await interaction.editReply("Unknown logging category.");
+            await interaction.editReply("Onbekende logcategorie.");
             return;
           }
           await applyPatch(interaction, guild.guildId, { logging: { [key]: state === "on" } });
@@ -194,7 +166,7 @@ const config: Command = {
 
       if (sub === "show") {
         const settings = await loadBotSettingsPayload(guild.guildId, interaction.client);
-        await interaction.editReply(formatConfigShow(settings));
+        await interaction.editReply({ embeds: [buildConfigEmbed(settings)] });
         return;
       }
 
@@ -204,10 +176,11 @@ const config: Command = {
         return;
       }
 
-      await interaction.editReply("Unknown config subcommand.");
+      await interaction.editReply("Onbekend subcommando. Kies het commando opnieuw uit de lijst.");
     } catch (err) {
+      console.error("config: command failed", err);
       const mapped = formatDiscordApiError(err);
-      await interaction.editReply(mapped ?? "Could not update config. Try again later.");
+      await interaction.editReply(mapped ?? "Instellingen bijwerken mislukt. Probeer het later opnieuw.");
     }
   },
 };
