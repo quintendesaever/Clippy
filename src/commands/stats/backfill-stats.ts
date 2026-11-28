@@ -1,4 +1,5 @@
 import {
+  MessageFlags,
   SlashCommandBuilder,
   PermissionFlagsBits,
   ChannelType,
@@ -7,6 +8,7 @@ import {
 } from "discord.js";
 import { supabase } from "../../supabase.js";
 import type { Command } from "../../types/command.js";
+import { buildBackfillEmbed } from "../../admin/replyEmbeds.js";
 import { ensureChannel } from "../../stats/channels.js";
 import { ensureGuildAndGetTimezone } from "../../stats/helpers.js";
 import { upsertMember } from "../../stats/members.js";
@@ -20,15 +22,18 @@ const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const backfillStats: Command = {
   data: new SlashCommandBuilder()
     .setName("backfill-stats")
-    .setDescription("Backfill message history for this server's stats (Manage Guild only).")
+    .setDescription("Lees de berichtgeschiedenis van deze server in voor de statistieken.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   async execute(interaction) {
     if (!interaction.guildId || !interaction.guild) {
-      await interaction.reply({ content: "This command can only be used in a server.", ephemeral: true });
+      await interaction.reply({
+        content: "Dit commando werkt alleen in een server.",
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const guild = interaction.guild;
     const guildId = guild.id;
@@ -43,7 +48,7 @@ export const backfillStats: Command = {
     );
 
     let totalProcessed = 0;
-    const errors: string[] = [];
+    const failedChannels: string[] = [];
 
     for (const channel of channels.values()) {
       try {
@@ -114,7 +119,8 @@ export const backfillStats: Command = {
                 .select("id, discord_message_id");
 
               if (insertError) {
-                errors.push(`${channel.name}: ${insertError.message}`);
+                console.error(`backfill-stats: insert failed in #${channel.name}`, insertError);
+                failedChannels.push(channel.name);
                 break;
               }
 
@@ -153,18 +159,27 @@ export const backfillStats: Command = {
 
         if (channelProcessed > 0) {
           await interaction.editReply(
-            `Backfilling… Processed **${totalProcessed}** messages so far (last: #${channel.name}).`
+            `Berichtgeschiedenis inlezen… Tot nu toe **${totalProcessed}** berichten verwerkt (laatste kanaal: #${channel.name}).`
           ).catch(() => {});
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        errors.push(`${channel.name}: ${msg}`);
+        console.error(`backfill-stats: failed in #${channel.name}`, err);
+        failedChannels.push(channel.name);
       }
     }
 
-    let reply = `Backfill finished. Processed **${totalProcessed}** messages across **${channels.size}** channels.`;
-    if (errors.length > 0) reply += `\n\nSome errors:\n${errors.slice(0, 5).join("\n")}`;
-    await interaction.editReply(reply).catch(() => {});
+    await interaction
+      .editReply({
+        content: "",
+        embeds: [
+          buildBackfillEmbed({
+            processed: totalProcessed,
+            channels: channels.size,
+            failedChannels: [...new Set(failedChannels)],
+          }),
+        ],
+      })
+      .catch(() => {});
   },
 };
 
