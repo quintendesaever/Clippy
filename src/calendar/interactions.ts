@@ -110,7 +110,7 @@ export async function handleTimetableButton(interaction: ButtonInteraction): Pro
     }
     await interaction
       .followUp({
-        content: "Het rooster kon niet geladen worden. Probeer het zo opnieuw of gebruik /timetable.",
+        content: "Het rooster kon niet geladen worden. Probeer het later opnieuw of gebruik /timetable.",
         flags: MessageFlags.Ephemeral,
       })
       .catch(() => undefined);

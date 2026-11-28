@@ -40,7 +40,6 @@ const f1Base: F1StatusInput = {
   channelId: "10",
   roleId: "20",
   hasPredictionUrl: true,
-  timezone: "Europe/Brussels",
   testMode: false,
   lastStageSent: "predictions_open",
   storedMeetingId: "meeting-1",
@@ -51,7 +50,7 @@ const f1Base: F1StatusInput = {
 describe("reply embeds", () => {
   it("config embed uses Dutch labels, Aan/Uit marks and a Beheer → Bot link", () => {
     const embed = buildConfigEmbed(settings);
-    assert.equal(embed.data.title, "Clippy-instellingen");
+    assert.equal(embed.data.title, "Bot-instellingen");
     assert.equal(embed.data.footer?.text, "Clippy · Instellingen");
     assert.equal(fieldValue(embed, "Tijdzone"), "Europe/Brussels");
     assert.equal(fieldValue(embed, "Bibliotheek"), "✅ Aan\nKanaal: <#111>\nUren: 08:00–22:00");
@@ -87,7 +86,7 @@ describe("reply embeds", () => {
     assert.match(embed.data.description ?? "", /^Stel kanaal, rol en voorspellingslink in via \[Beheer → Bot\]/);
 
     const settingsField = fieldValue(embed, "Instellingen");
-    assert.match(settingsField, /Ingeschakeld: \*\*ja\*\*/);
+    assert.match(settingsField, /✅ Aan/);
     assert.match(settingsField, /Kanaal: <#10>/);
     assert.match(settingsField, /Rol: <@&20>/);
     assert.match(settingsField, /Voorspellingslink ingesteld: \*\*ja\*\*/);
@@ -126,7 +125,7 @@ describe("reply embeds", () => {
     assert.equal(fieldValue(embed, "Volgende Grand Prix"), "Geen Grand Prix gepland.");
     assert.equal(embed.data.fields?.some((f) => f.name === "Planning"), false);
     const settingsField = fieldValue(embed, "Instellingen");
-    assert.match(settingsField, /Ingeschakeld: \*\*nee\*\*/);
+    assert.match(settingsField, /❌ Uit/);
     assert.match(settingsField, /Kanaal: niet ingesteld/);
     assert.match(settingsField, /Voorspellingslink ingesteld: \*\*nee\*\*/);
   });

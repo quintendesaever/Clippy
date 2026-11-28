@@ -172,8 +172,9 @@ const permissionsCommand: Command = {
         return;
       }
 
-      await interaction.editReply("Onbekend permissiesubcommando.");
+      await interaction.editReply("Onbekend subcommando. Kies het commando opnieuw uit de lijst.");
     } catch (err) {
+      console.error("permissions: command failed", err);
       const mapped = formatDiscordApiError(err);
       await interaction.editReply(mapped ?? "Ik kon de permissies niet inspecteren. Probeer het later opnieuw.");
     }

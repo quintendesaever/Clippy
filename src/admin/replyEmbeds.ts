@@ -49,7 +49,7 @@ export function buildConfigEmbed(settings: BotSettingsPayload): EmbedBuilder {
     ["Commandofouten", log.logCommandErrors],
   ];
 
-  return brandEmbed({ title: "Clippy-instellingen", footer: "Instellingen" }).addFields(
+  return brandEmbed({ title: "Bot-instellingen", footer: "Instellingen" }).addFields(
     { name: "Tijdzone", value: settings.timezone, inline: true },
     {
       name: "Bibliotheek",
@@ -92,7 +92,6 @@ export type F1StatusInput = {
   channelId: string | null;
   roleId: string | null;
   hasPredictionUrl: boolean;
-  timezone: string;
   testMode: boolean;
   lastStageSent: F1ReminderStage | null;
   storedMeetingId: string | null;
@@ -101,7 +100,6 @@ export type F1StatusInput = {
 };
 
 export function buildF1StatusEmbed(input: F1StatusInput): EmbedBuilder {
-  const isOn = yesNo(input.enabled);
   const embed = brandEmbed({
     title: "F1-herinneringen",
     description: `Stel kanaal, rol en voorspellingslink in via ${botSettingsLink()}.`,
@@ -110,11 +108,10 @@ export function buildF1StatusEmbed(input: F1StatusInput): EmbedBuilder {
   }).addFields({
     name: "Instellingen",
     value: [
-      `Ingeschakeld: **${isOn}**`,
+      input.enabled ? "✅ Aan" : "❌ Uit",
       `Kanaal: ${channelMention(input.channelId)}`,
       `Rol: ${roleMention(input.roleId)}`,
       `Voorspellingslink ingesteld: **${yesNo(input.hasPredictionUrl)}**`,
-      `Tijdzone: **${input.timezone}**`,
     ].join("\n"),
   });
 

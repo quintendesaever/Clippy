@@ -159,7 +159,7 @@ export const backfillStats: Command = {
 
         if (channelProcessed > 0) {
           await interaction.editReply(
-            `Berichtgeschiedenis inlezen… Tot nu toe **${totalProcessed}** berichten verwerkt (laatste kanaal: #${channel.name}).`
+            `Berichtgeschiedenis inlezen… Tot nu toe **${totalProcessed}** ${totalProcessed === 1 ? "bericht" : "berichten"} verwerkt (laatste kanaal: #${channel.name}).`
           ).catch(() => {});
         }
       } catch (err) {

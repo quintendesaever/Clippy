@@ -190,7 +190,7 @@ export function parseOpenF1TeamStandings(rows: OpenF1ChampionshipTeam[]): F1Stan
 }
 
 function jolpicaDriverName(driver: { givenName?: string; familyName?: string } | undefined): string {
-  return [driver?.givenName, driver?.familyName].filter(Boolean).join(" ").trim() || "Unknown";
+  return [driver?.givenName, driver?.familyName].filter(Boolean).join(" ").trim() || "Onbekend";
 }
 
 function jolpicaStatus(status: string | undefined): { status: F1ResultStatus; statusText: string | null } {
@@ -232,7 +232,7 @@ export function parseJolpicaDriverStandings(rows: JolpicaDriverStanding[]): F1St
 export function parseJolpicaConstructorStandings(rows: JolpicaConstructorStanding[]): F1StandingsRow[] {
   return rows.map((row) => ({
     position: Number(row.position),
-    name: row.Constructor?.name ?? "Unknown",
+    name: row.Constructor?.name ?? "Onbekend",
     team: row.Constructor?.name ?? null,
     points: Number(row.points),
   }));

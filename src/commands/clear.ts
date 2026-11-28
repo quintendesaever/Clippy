@@ -137,6 +137,7 @@ async function clearMessages(
       }).catch(() => {});
     }
   } catch (err) {
+    console.error("clear: command failed", err);
     const mapped = formatDiscordApiError(err);
     await replyEphemeral(interaction, mapped ?? "Kon berichten niet verwijderen. Probeer het later opnieuw.");
   }

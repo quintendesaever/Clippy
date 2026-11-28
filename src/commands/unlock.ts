@@ -61,6 +61,7 @@ const unlock: Command = {
         { reason: `Ontgrendeld door ${interaction.user.tag} via /unlock` }
       );
     } catch (err) {
+      console.error("unlock: command failed", err);
       const mapped = formatDiscordApiError(err);
       await replyEphemeral(
         interaction,

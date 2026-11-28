@@ -190,7 +190,7 @@ export function evaluateAudit(
       severity: "ok",
       code: "pin_present",
       title: "Verwachte permissies Berichten vastzetten zijn aanwezig",
-      detail: `${pinPresent.join(", ")} heeft de permissie Berichten vastzetten.`,
+      detail: `${pinPresent.join(", ")} ${pinPresent.length === 1 ? "heeft" : "hebben"} de permissie Berichten vastzetten.`,
     });
   }
 
@@ -245,7 +245,7 @@ export function evaluateAudit(
       severity: "warn",
       code: "unsynced_child",
       title: "Kanaal is niet gesynchroniseerd met de permissies van de categorie",
-      detail: `${unsynced.length} kanaal of kanalen: ${capList(unsynced)}.`,
+      detail: `${unsynced.length} ${unsynced.length === 1 ? "kanaal" : "kanalen"}: ${capList(unsynced)}.`,
     });
   } else {
     const childCount = guild.channels.filter((channel) => channel.parentId).length;
@@ -254,7 +254,7 @@ export function evaluateAudit(
         severity: "ok",
         code: "children_synced",
         title: "Kanalen komen overeen met de overschrijvingen van hun categorie",
-        detail: `${childCount} kanalen zijn gesynchroniseerd of delen de relevante roloverschrijvingen van de categorie.`,
+        detail: `${childCount} ${childCount === 1 ? "kanaal is" : "kanalen zijn"} gesynchroniseerd of ${childCount === 1 ? "deelt" : "delen"} de relevante roloverschrijvingen van de categorie.`,
       });
     }
   }
@@ -382,7 +382,7 @@ export function evaluateAudit(
         severity: "warn",
         code: "bot_hierarchy",
         title: "Sommige rollen staan boven of gelijk aan Clippy in de hiërarchie",
-        detail: `${above.length} rollen kunnen bij een toekomstige wijziging niet worden beheerd, maar wel geïnspecteerd: ${capList(
+        detail: `${above.length} ${above.length === 1 ? "rol kan" : "rollen kunnen"} bij een toekomstige wijziging niet worden beheerd, maar wel geïnspecteerd: ${capList(
           above.map((role) => roleLabel(role, guild.id))
         )}.`,
       });

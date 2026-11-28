@@ -5,7 +5,6 @@ import {
   type ChatInputCommandInteraction,
 } from "discord.js";
 import type { Command } from "../types/command.js";
-import { getGuildTimezone } from "../stats/helpers.js";
 import { botSettingsLink, formatDiscordDateTime } from "../embeds.js";
 import { buildF1StatusEmbed, F1_STAGE_LABELS, type F1StatusMeeting } from "../admin/replyEmbeds.js";
 import { getF1Timing, isF1TestMode, TEST_F1_TIMING } from "../f1/config.js";
@@ -34,7 +33,6 @@ async function handleStatus(interaction: ChatInputCommandInteraction) {
   const now = new Date();
   const meetings = await fetchSeasonMeetings(now);
   const meeting = findActiveMeeting(meetings, now, timing);
-  const timezone = await getGuildTimezone(guildId);
   const predictionUrl = resolvePredictionUrl(settings?.prediction_url, process.env.F1_PREDICTION_URL);
 
   let statusMeeting: F1StatusMeeting | null = null;
@@ -68,7 +66,6 @@ async function handleStatus(interaction: ChatInputCommandInteraction) {
     channelId: settings?.channel_id ?? null,
     roleId: settings?.role_id ?? null,
     hasPredictionUrl: Boolean(predictionUrl),
-    timezone,
     testMode: isF1TestMode(),
     lastStageSent: settings?.last_stage_sent ?? null,
     storedMeetingId: settings?.current_meeting_id ?? null,

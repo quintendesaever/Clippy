@@ -55,7 +55,7 @@ export function resolveLibrarySettingsPatch(input: {
   if (!isValidOpenCloseMinutes(next.openMinutes, next.closeMinutes)) {
     return {
       ok: false,
-      error: `Opening en sluiting moeten HH:mm zijn, en sluiting moet later zijn dan opening (nu ${formatMinutesAsHhmm(next.openMinutes)}–${formatMinutesAsHhmm(next.closeMinutes)}).`,
+      error: `Opening en sluiting moeten UU:mm zijn, en sluiting moet later zijn dan opening (nu ${formatMinutesAsHhmm(next.openMinutes)}–${formatMinutesAsHhmm(next.closeMinutes)}).`,
     };
   }
 

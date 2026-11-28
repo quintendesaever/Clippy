@@ -69,7 +69,7 @@ export async function handleF1Button(interaction: ButtonInteraction): Promise<bo
     });
   } catch (err) {
     console.error("f1 reminder: stats button failed", err);
-    await interaction.editReply("Extra statistieken laden lukt nu niet.").catch(() => undefined);
+    await interaction.editReply("Extra statistieken laden lukt nu niet. Probeer het later opnieuw.").catch(() => undefined);
   }
 
   return true;

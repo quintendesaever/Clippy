@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PermissionFlagsBits } from "discord.js";
+import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import {
   assertEmbedsWithinDiscordLimits,
   DISCORD_EMBED_DESCRIPTION_LIMIT,
@@ -56,6 +56,11 @@ function snapshot(roles: RoleSnapshot[]): GuildSnapshot {
 }
 
 describe("formatAuditEmbeds", () => {
+  it("rejects embeds exceeding the total message character limit", () => {
+    const embeds = [new EmbedBuilder().setDescription("a".repeat(3001)), new EmbedBuilder().setDescription("b".repeat(3000))];
+    assert.throws(() => assertEmbedsWithinDiscordLimits(embeds), /total character limit/);
+  });
+
   it("truncates within Discord limits and reports omitted findings", () => {
     const findings: Finding[] = Array.from({ length: 80 }, (_, i) => ({
       severity: "fail",

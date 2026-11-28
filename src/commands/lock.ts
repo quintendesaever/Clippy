@@ -61,6 +61,7 @@ const lock: Command = {
         { reason: `Vergrendeld door ${interaction.user.tag} via /lock` }
       );
     } catch (err) {
+      console.error("lock: command failed", err);
       const mapped = formatDiscordApiError(err);
       await replyEphemeral(interaction, mapped ?? "Kon dit kanaal niet vergrendelen. Probeer het later opnieuw.");
       return;

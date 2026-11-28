@@ -1,5 +1,5 @@
 import type { EmbedBuilder } from "discord.js";
-import { brandEmbed, STATUS_COLORS } from "../embeds.js";
+import { brandEmbed, formatDiscordDateTime, STATUS_COLORS } from "../embeds.js";
 import { formatBitList, listedBits, permissionLabel, RELEVANT_PERMISSIONS } from "./flags.js";
 import { roleKindLabel } from "./serverPolicy.js";
 import type {
@@ -324,7 +324,7 @@ export function formatUserEmbeds(inspection: UserInspection): EmbedBuilder[] {
   if (inspection.administrator) notes.unshift("Beheerder is toegekend, dus Discord staat de meeste kanaalpermissies toe.");
   if (inspection.timedOut) {
     notes.unshift(
-      `Dit lid heeft een time-out${inspection.timeoutUntil ? ` tot ${inspection.timeoutUntil}` : ""}. Een time-out staat los van kanaaloverschrijvingen.`
+      `Dit lid heeft een time-out${inspection.timeoutUntil ? ` tot ${formatDiscordDateTime(new Date(inspection.timeoutUntil))}` : ""}. Een time-out staat los van kanaaloverschrijvingen.`
     );
   }
   if (notes.length > 0) {
@@ -338,8 +338,11 @@ export function assertEmbedsWithinDiscordLimits(embeds: EmbedBuilder[]): void {
   if (embeds.length > DISCORD_MAX_EMBEDS) {
     throw new Error(`Too many embeds: ${embeds.length}`);
   }
+  let totalLength = 0;
   for (const embed of embeds) {
     const json = embed.toJSON();
+    totalLength += (json.title?.length ?? 0) + (json.description?.length ?? 0) +
+      (json.footer?.text.length ?? 0) + (json.author?.name.length ?? 0);
     if ((json.title?.length ?? 0) > DISCORD_EMBED_TITLE_LIMIT) {
       throw new Error("embed title exceeds Discord limit");
     }
@@ -350,6 +353,7 @@ export function assertEmbedsWithinDiscordLimits(embeds: EmbedBuilder[]): void {
       throw new Error("embed has too many fields");
     }
     for (const field of json.fields ?? []) {
+      totalLength += field.name.length + field.value.length;
       if (field.name.length > DISCORD_EMBED_FIELD_NAME_LIMIT) {
         throw new Error("field name exceeds Discord limit");
       }
@@ -358,4 +362,5 @@ export function assertEmbedsWithinDiscordLimits(embeds: EmbedBuilder[]): void {
       }
     }
   }
+  if (totalLength > 6000) throw new Error("embeds exceed Discord total character limit");
 }

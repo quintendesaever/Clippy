@@ -89,7 +89,7 @@ function normalizeForMatch(name: string): string {
 
 /**
  * Course categories typically share a name with the course role that is allowed
- * Kanaal bekijken. Alleen gebruikt om algemene waarschuwingen over opgeheven zichtbaarheid te onderdrukken.
+ * View Channel. Used only to suppress blanket View Channel undo warnings.
  */
 export function namesSuggestCourseAccess(roleName: string, channelName: string, categoryName: string | null): boolean {
   const role = normalizeForMatch(roleName);

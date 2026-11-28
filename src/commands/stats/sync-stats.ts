@@ -67,7 +67,7 @@ export const syncStats: Command = {
       if (selectError) {
         console.error("stats: sync channels select failed", selectError);
         await interaction.editReply(
-          `**${rows.length}** kanalen gesynchroniseerd, maar het opruimen van verwijderde kanalen is mislukt. Probeer het later opnieuw.`
+          `**${rows.length}** ${rows.length === 1 ? "kanaal" : "kanalen"} gesynchroniseerd, maar het opruimen van verwijderde kanalen is mislukt. Probeer het later opnieuw.`
         );
         return;
       }
@@ -85,7 +85,7 @@ export const syncStats: Command = {
         if (deleteError) {
           console.error("stats: sync channels prune failed", deleteError);
           await interaction.editReply(
-            `**${rows.length}** kanalen gesynchroniseerd, maar het opruimen van verwijderde kanalen is mislukt. Probeer het later opnieuw.`
+            `**${rows.length}** ${rows.length === 1 ? "kanaal" : "kanalen"} gesynchroniseerd, maar het opruimen van verwijderde kanalen is mislukt. Probeer het later opnieuw.`
           );
           return;
         }
