@@ -179,7 +179,8 @@ export async function applyBotSettingsPatch(
       { onConflict: "guild_id" }
     );
     if (error) {
-      return { ok: false, status: 500, error: error.message };
+      console.error("bot-settings: saving timezone failed", error);
+      return { ok: false, status: 500, error: "Tijdzone opslaan mislukt. Probeer het later opnieuw." };
     }
   }
 
@@ -226,7 +227,7 @@ export async function applyBotSettingsPatch(
       ...(predictionUrl !== undefined ? { prediction_url: predictionUrl } : {}),
     });
     if (!saved) {
-      return { ok: false, status: 500, error: "F1-instellingen opslaan mislukt." };
+      return { ok: false, status: 500, error: "F1-instellingen opslaan mislukt. Probeer het later opnieuw." };
     }
   }
 
@@ -250,7 +251,7 @@ export async function applyBotSettingsPatch(
       close_minutes: resolved.next.closeMinutes,
     });
     if (!saved) {
-      return { ok: false, status: 500, error: "Bibliotheekinstellingen opslaan mislukt." };
+      return { ok: false, status: 500, error: "Bibliotheekinstellingen opslaan mislukt. Probeer het later opnieuw." };
     }
   }
 
@@ -279,7 +280,7 @@ export async function applyBotSettingsPatch(
         : {}),
     });
     if (!saved) {
-      return { ok: false, status: 500, error: "Logging-instellingen opslaan mislukt." };
+      return { ok: false, status: 500, error: "Logging-instellingen opslaan mislukt. Probeer het later opnieuw." };
     }
   }
 

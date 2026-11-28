@@ -1,4 +1,4 @@
-import type { ButtonInteraction } from "discord.js";
+import { MessageFlags, type ButtonInteraction } from "discord.js";
 import { getWeekDayKeys } from "../../shared/timetable/dates.js";
 import { assembleTimetableView, toTimetableReply } from "./timetableViews.js";
 import { getTimetablePanel, upsertTimetablePanel } from "./timetablePanelStorage.js";
@@ -27,13 +27,13 @@ async function isMessageInRecentChannelHistory(
 export async function handleTimetableButton(interaction: ButtonInteraction): Promise<boolean> {
   if (!interaction.customId.startsWith("timetable:day:")) return false;
   if (!interaction.guildId) {
-    await interaction.reply({ content: "Alleen bruikbaar in een server.", ephemeral: true });
+    await interaction.reply({ content: "Deze knop werkt alleen in een server.", flags: MessageFlags.Ephemeral });
     return true;
   }
 
   const dayKey = interaction.customId.slice("timetable:day:".length);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) {
-    await interaction.reply({ content: "Ongeldige dag.", ephemeral: true });
+    await interaction.reply({ content: "Ongeldige dag.", flags: MessageFlags.Ephemeral });
     return true;
   }
 
@@ -56,7 +56,7 @@ export async function handleTimetableButton(interaction: ButtonInteraction): Pro
         if (!canRollStaleTimetableMessage({ isStoredPanel, inRecentHistory })) {
           await interaction.followUp({
             content: STALE_TIMETABLE_MESSAGE,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -75,7 +75,7 @@ export async function handleTimetableButton(interaction: ButtonInteraction): Pro
         } catch {
           await interaction.followUp({
             content: STALE_TIMETABLE_MESSAGE,
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -108,9 +108,11 @@ export async function handleTimetableButton(interaction: ButtonInteraction): Pro
       }
       return true;
     }
-    const message = err instanceof Error ? err.message : "Kon rooster niet laden";
     await interaction
-      .followUp({ content: `Fout: ${message}`, ephemeral: true })
+      .followUp({
+        content: "Het rooster kon niet geladen worden. Probeer het later opnieuw of gebruik /timetable.",
+        flags: MessageFlags.Ephemeral,
+      })
       .catch(() => undefined);
   }
 

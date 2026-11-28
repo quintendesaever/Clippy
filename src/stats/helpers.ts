@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { resolveConfiguredTimeZone } from "../../shared/timetable/dates.js";
 import { supabase } from "../supabase.js";
@@ -39,9 +38,4 @@ export function toLocalHourAndDay(
   const day = String(zoned.getDate()).padStart(2, "0");
   const dayLocal = `${year}-${month}-${day}`;
   return { hourLocal, dayLocal };
-}
-
-export function formatInTimezone(utcDate: Date, ianaTimezone: string): string {
-  const zoned = toZonedTime(utcDate, ianaTimezone);
-  return format(zoned, "EEE, MMM d, yyyy HH:mm zzz");
 }

@@ -20,7 +20,7 @@ export type InspectRoleOptions = {
 
 function roleName(guild: GuildSnapshot, id: string): string {
   if (id === guild.id) return "@everyone";
-  return guild.roles.find((role) => role.id === id)?.name ?? `unknown ${id}`;
+  return guild.roles.find((role) => role.id === id)?.name ?? `onbekend ${id}`;
 }
 
 export function inspectRole(
@@ -42,9 +42,9 @@ export function inspectRole(
   const notes: string[] = [];
 
   if (!guild.bot.resolved) {
-    notes.push("Clippy could not resolve its member, so manageability is unknown. Inspection of this role still works.");
+    notes.push("Clippy kon zijn lid niet ophalen, dus beheerbaarheid is onbekend. Je kunt deze rol nog steeds inspecteren.");
   } else if (role.editable === false) {
-    notes.push("Clippy cannot manage this role in a future write (hierarchy). Inspection is still possible.");
+    notes.push("Clippy kan deze rol bij een toekomstige wijziging niet beheren door de hiërarchie. Inspectie blijft mogelijk.");
   }
 
   const overrides: ChannelOverrideSummary[] = [];
@@ -97,7 +97,7 @@ export function inspectChannel(guild: GuildSnapshot, channelId: string): Channel
     .map((overwrite) => ({
       id: overwrite.id,
       type: overwrite.type,
-      name: overwrite.type === "member" ? `member ${overwrite.id}` : roleName(guild, overwrite.id),
+      name: overwrite.type === "member" ? `lid ${overwrite.id}` : roleName(guild, overwrite.id),
       allow: overwrite.allow,
       deny: overwrite.deny,
       everyone: overwrite.type === "role" && overwrite.id === guild.id,
@@ -111,10 +111,10 @@ export function inspectChannel(guild: GuildSnapshot, channelId: string): Channel
 
   const notes: string[] = [];
   if (channel.permissionsLocked === false) {
-    notes.push("This channel is not permission-synced with its category.");
+    notes.push("Dit kanaal heeft geen gesynchroniseerde permissies met de categorie.");
   }
   if (!guild.bot.resolved) {
-    notes.push("Clippy could not resolve its member, so bot effective permissions are unknown.");
+    notes.push("Clippy kon zijn lid niet ophalen, dus de effectieve botpermissies zijn onbekend.");
   }
 
   return {
@@ -134,7 +134,7 @@ export function withBotChannelPermissions(
 ): ChannelInspection {
   const notes = [...inspection.notes];
   if (botCanView === false) {
-    notes.push("Clippy cannot view this channel. Cached overwrite facts are still shown.");
+    notes.push("Clippy kan dit kanaal niet bekijken. Overschrijvingen uit de cache worden nog getoond.");
   }
   return { ...inspection, botEffective, botCanView, notes };
 }

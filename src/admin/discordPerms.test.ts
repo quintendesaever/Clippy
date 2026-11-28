@@ -58,12 +58,12 @@ describe("hasRequiredPermissions", () => {
 describe("permission copy", () => {
   it("names the missing user and bot permission", () => {
     assert.equal(
-      missingUserPermissionMessage("Manage Messages"),
-      "You need **Manage Messages** to use this command."
+      missingUserPermissionMessage("Berichten beheren"),
+      "Je hebt **Berichten beheren** nodig om dit commando te gebruiken."
     );
     assert.equal(
-      missingBotPermissionMessage("Manage Messages"),
-      "I need **Manage Messages** in this channel to do that."
+      missingBotPermissionMessage("Berichten beheren"),
+      "Ik heb **Berichten beheren** nodig in dit kanaal om dat te doen."
     );
   });
 });

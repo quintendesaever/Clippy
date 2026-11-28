@@ -1,5 +1,4 @@
 import type { Client } from "discord.js";
-import { getGuildTimezone } from "../stats/helpers.js";
 import { createDiscordPort } from "./discordPort.js";
 import { replaceActiveF1Message, type F1DiscordPort } from "./messageLifecycle.js";
 import { resolvePredictionUrl } from "./predictionUrl.js";
@@ -49,11 +48,9 @@ export async function sendF1TestPreview(options: {
     return { ok: false, reason: "no_meeting" };
   }
 
-  const timezone = await getGuildTimezone(guildId);
   const payload = buildF1TestPayload({
     stage,
     meeting,
-    timezone,
     roleId: settings.role_id,
     predictionUrl: resolvePredictionUrl(settings.prediction_url, process.env.F1_PREDICTION_URL),
     now,

@@ -242,9 +242,9 @@ describe("permission DTOs", () => {
     assert.equal(dto.owner, true);
     assert.equal(dto.administrator, true);
     assert.equal(dto.timedOut, true);
-    assert.ok(dto.notes.some((note) => /owner/i.test(note)));
-    assert.ok(dto.notes.some((note) => /Administrator/.test(note)));
-    assert.ok(dto.notes.some((note) => /timed out/i.test(note)));
+    assert.ok(dto.notes.some((note) => /eigenaar/i.test(note)));
+    assert.ok(dto.notes.some((note) => /Beheerder/.test(note)));
+    assert.ok(dto.notes.some((note) => /time-out/i.test(note)));
     assert.ok(dto.permissions.some((entry) => entry.key === "ViewChannel" && entry.allowed));
     assert.ok(dto.permissions.some((entry) => entry.key === "PinMessages" && entry.allowed === false));
   });

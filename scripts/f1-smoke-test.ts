@@ -111,7 +111,7 @@ for (const stage of F1_TEST_STAGES) {
       console.error(`FAIL results: role mention present`);
       process.exit(1);
     }
-    if (!/TEST results preview/i.test(title) && !/TEST PREVIEW/i.test(footer)) {
+    if (!/TEST: voorbeelduitslag/i.test(title) && !/TEST — voorbeelddata/i.test(footer)) {
       console.error(`FAIL results: missing TEST preview labeling`);
       process.exit(1);
     }
@@ -119,15 +119,15 @@ for (const stage of F1_TEST_STAGES) {
       console.error(`FAIL results: missing preview stats button`);
       process.exit(1);
     }
-    if (!/Lando Norris/i.test(fieldBlob) || !/Race result/i.test(fieldBlob)) {
+    if (!/Lando Norris/i.test(fieldBlob) || !/Uitslag/i.test(fieldBlob)) {
       console.error("FAIL results: missing top-5 classification");
       process.exit(1);
     }
-    if (!/Fastest lap/i.test(fieldBlob) || !/Biggest gain/i.test(fieldBlob) || !/DNF/i.test(fieldBlob)) {
+    if (!/Snelste ronde/i.test(fieldBlob) || !/Grootste winst/i.test(fieldBlob) || !/DNF/i.test(fieldBlob)) {
       console.error("FAIL results: missing race notes");
       process.exit(1);
     }
-    if (!/Drivers championship/i.test(fieldBlob) || !/Constructors championship/i.test(fieldBlob)) {
+    if (!/Rijderskampioenschap/i.test(fieldBlob) || !/Constructeurskampioenschap/i.test(fieldBlob)) {
       console.error("FAIL results: missing standings");
       process.exit(1);
     }
@@ -141,11 +141,11 @@ for (const stage of F1_TEST_STAGES) {
       console.error(`FAIL ${stage}: missing test prefix`);
       process.exit(1);
     }
-    if (!/Times in /i.test(footer)) {
-      console.error(`FAIL ${stage}: missing timezone footer`);
+    if (!fields.some((field) => field.name === "Deadline voorspellingen" && field.value?.includes("<t:"))) {
+      console.error(`FAIL ${stage}: missing deadline timestamp`);
       process.exit(1);
     }
-    if (!/Prediction deadline/i.test(fieldBlob) || !/Qualifying/i.test(fieldBlob) || !/Race/i.test(fieldBlob)) {
+    if (!/Deadline voorspellingen/i.test(fieldBlob) || !/Kwalificatie/i.test(fieldBlob) || !/Race/i.test(fieldBlob)) {
       console.error(`FAIL ${stage}: missing GP session fields`);
       process.exit(1);
     }
@@ -161,7 +161,7 @@ for (const stage of F1_TEST_STAGES) {
       }
     }
     if (stage === "race_soon") {
-      if (!/Predictions are locked/i.test(description) || /still open|Last chance/i.test(`${content}\n${description}`)) {
+      if (!/Voorspellingen zijn gesloten/i.test(description) || /nog open|Laatste kans/i.test(`${content}\n${description}`)) {
         console.error("FAIL race_soon: implied predictions still open");
         process.exit(1);
       }
@@ -197,7 +197,7 @@ if (!previewMeeting) {
 }
 const statsJson = buildExtraStatsEmbed(buildPreviewRaceResults(previewMeeting)).toJSON();
 const statsBlob = (statsJson.fields ?? []).map((field) => `${field.name}: ${field.value}`).join("\n");
-if (!/Finishing order/i.test(statsBlob) || !/Pit stops/i.test(statsBlob) || !/Did not finish/i.test(statsBlob)) {
+if (!/Volledige uitslag/i.test(statsBlob) || !/Pitstops/i.test(statsBlob) || !/Uitgevallen/i.test(statsBlob)) {
   console.error("FAIL preview statistics embed missing expected sections");
   process.exit(1);
 }

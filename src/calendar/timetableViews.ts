@@ -67,7 +67,7 @@ function buildDayButtons(
   const publicDashboardUrl = getPublicDashboardUrl();
   const linkButtons = [
     new ButtonBuilder()
-      .setLabel("Volledig Rooster")
+      .setLabel("Volledig rooster")
       .setStyle(ButtonStyle.Link)
       .setURL(`${publicDashboardUrl}/timetable`),
     new ButtonBuilder()
@@ -140,4 +140,3 @@ export function toTimetableReply(view: TimetableView) {
   }
   return payload;
 }
-

@@ -82,12 +82,12 @@ export function visitTimeErrorMessage(
 ): string {
   switch (error) {
     case "malformed_start":
-      return "Start time must be 24-hour HH:mm (for example 09:30).";
+      return "Starttijd moet in 24-uursnotatie (UU:mm), bijvoorbeeld 09:30.";
     case "malformed_end":
-      return "End time must be 24-hour HH:mm (for example 12:00).";
+      return "Eindtijd moet in 24-uursnotatie (UU:mm), bijvoorbeeld 12:00.";
     case "end_not_after_start":
-      return "End time must be after start time.";
+      return "Eindtijd moet na de starttijd liggen.";
     case "outside_hours":
-      return `Times must be within library hours (${formatMinutesAsHhmm(openMinutes)}–${formatMinutesAsHhmm(closeMinutes)}).`;
+      return `Tijden moeten binnen de openingstijden van de bibliotheek vallen (${formatMinutesAsHhmm(openMinutes)}–${formatMinutesAsHhmm(closeMinutes)}).`;
   }
 }

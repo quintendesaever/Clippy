@@ -18,18 +18,16 @@ export function isF1TestStage(value: string): value is F1ReminderStage {
 export function buildF1TestPayload(options: {
   stage: F1ReminderStage;
   meeting: F1Meeting;
-  timezone: string;
   roleId: string;
   predictionUrl: string | null;
   now?: Date;
 }): F1MessagePayload {
-  const { stage, meeting, timezone, roleId, predictionUrl } = options;
+  const { stage, meeting, roleId, predictionUrl } = options;
   const schedule = buildStageSchedule(meeting, getF1Timing());
   if (stage === "results") {
     return buildResultsPayload({
       meeting,
       results: buildPreviewRaceResults(meeting),
-      timezone,
       preview: true,
     });
   }
@@ -38,7 +36,6 @@ export function buildF1TestPayload(options: {
     stage,
     meeting,
     schedule,
-    timezone,
     roleId,
     predictionUrl,
     now,

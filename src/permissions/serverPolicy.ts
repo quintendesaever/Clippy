@@ -63,11 +63,11 @@ export function roleKindLabel(kind: RoleKind): string {
     case "staff":
       return "staff";
     case "managed":
-      return "managed integration/bot";
+      return "beheerd (integratie/bot)";
     case "decorative":
-      return "decorative";
+      return "decoratief";
     default:
-      return "human (unmanaged, non-staff)";
+      return "mens (niet beheerd, geen staff)";
   }
 }
 
