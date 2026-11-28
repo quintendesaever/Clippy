@@ -7,7 +7,6 @@ import {
   formatDiscordApiError,
   isLockableTextChannel,
   NOT_TEXT_CHANNEL_REPLY,
-  PERM_MODE_ANY,
   replyEphemeral,
   requireGuild,
   resolveInteractionChannel,
@@ -48,7 +47,7 @@ const lock: Command = {
       interaction.client.user?.id,
       [PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageChannels],
       "Rollen beheren of Kanalen beheren",
-      PERM_MODE_ANY
+      "any"
     );
     if (!botPerm.ok) {
       await replyEphemeral(interaction, botPerm.message);
@@ -68,7 +67,8 @@ const lock: Command = {
     }
 
     await interaction.reply({
-      content: "Dit kanaal is vergrendeld. Leden zonder uitzondering kunnen geen berichten versturen.",
+      content:
+        "Dit kanaal is vergrendeld. Leden zonder eigen kanaalpermissie kunnen geen berichten meer versturen.",
     });
 
     void logBotAction(interaction.client, {

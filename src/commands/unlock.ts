@@ -7,7 +7,6 @@ import {
   formatDiscordApiError,
   isLockableTextChannel,
   NOT_TEXT_CHANNEL_REPLY,
-  PERM_MODE_ANY,
   replyEphemeral,
   requireGuild,
   resolveInteractionChannel,
@@ -16,7 +15,7 @@ import {
 const unlock: Command = {
   data: new SlashCommandBuilder()
     .setName("unlock")
-    .setDescription("Herstel berichten versturen voor @everyone in dit kanaal.")
+    .setDescription("Laat @everyone weer berichten versturen in dit kanaal.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
     .setDMPermission(false),
   async execute(interaction) {
@@ -48,7 +47,7 @@ const unlock: Command = {
       interaction.client.user?.id,
       [PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageChannels],
       "Rollen beheren of Kanalen beheren",
-      PERM_MODE_ANY
+      "any"
     );
     if (!botPerm.ok) {
       await replyEphemeral(interaction, botPerm.message);
