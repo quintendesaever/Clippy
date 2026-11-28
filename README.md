@@ -133,7 +133,7 @@ Dashboard analytics stores country/region/city from Cloudflare visitor headers (
 3. 1 hour before the race
 4. Race results after published classification and championship standings are available
 
-Configure channel, role, prediction URL, and guild timezone in the dashboard under **Beheer → Bot**. Displayed F1 times use that guild timezone.
+Configure channel, role, and prediction URL in the dashboard under **Beheer → Bot**. F1 times use Discord timestamps rendered in each reader’s own timezone.
 
 Slash helpers still available in Discord: `/f1-reminder status`, `test-schedule`, and `test-send`. Channel/member sync: `/stats sync-channels` and `/stats sync-members`.
 

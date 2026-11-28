@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import type { Client } from "discord.js";
 import { getGuildId } from "../config.js";
-import { getGuildTimezone } from "../stats/helpers.js";
 import { getF1Timing, isF1TestMode } from "./config.js";
 import { resolvePredictionUrl } from "./predictionUrl.js";
 import { createDiscordPort } from "./discordPort.js";
@@ -88,7 +87,6 @@ async function applyF1ReminderTick(client: Client, now: Date = new Date()): Prom
     );
     if (!due) return;
 
-    const timezone = await getGuildTimezone(guildId);
     const discord = createDiscordPort(client);
     const persistTimes = {
       meetingId: meeting.id,
@@ -114,7 +112,7 @@ async function applyF1ReminderTick(client: Client, now: Date = new Date()): Prom
         return;
       }
 
-      const payload = buildResultsPayload({ meeting, results, timezone });
+      const payload = buildResultsPayload({ meeting, results });
       const replaced = await replaceActiveF1Message({
         guildId,
         channelId: settings.channel_id,
@@ -134,7 +132,6 @@ async function applyF1ReminderTick(client: Client, now: Date = new Date()): Prom
       stage: due,
       meeting,
       schedule,
-      timezone,
       roleId: settings.role_id,
       predictionUrl: resolvePredictionUrl(settings.prediction_url, process.env.F1_PREDICTION_URL),
       now,

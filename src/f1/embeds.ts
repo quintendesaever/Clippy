@@ -2,9 +2,11 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  EmbedBuilder,
+  type EmbedBuilder,
+  time,
+  TimestampStyles,
 } from "discord.js";
-import { formatF1DateTime } from "./timeFormat.js";
+import { brandEmbed, formatDiscordDateTime } from "../embeds.js";
 import { F1_EMBED_COLOR, F1_STATS_CUSTOM_ID_PREFIX, F1_STATS_PREVIEW_CUSTOM_ID } from "./config.js";
 import { usableSprint } from "./schedule.js";
 import type { F1Meeting, F1RaceResults, F1ReminderStage, F1StageSchedule } from "./types.js";
@@ -49,10 +51,6 @@ function countryIso(countryName: string, countryCode: string | null): string | n
   return null;
 }
 
-function formatWhen(date: Date, timezone: string): string {
-  return formatF1DateTime(date, timezone);
-}
-
 function applyFlag(embed: EmbedBuilder, meeting: F1Meeting): void {
   const iso = countryIso(meeting.country, meeting.countryCode);
   if (iso) embed.setThumbnail(`https://flagcdn.com/w160/${iso}.png`);
@@ -64,7 +62,7 @@ function predictionButton(predictionUrl: string | null): ActionRowBuilder<Button
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)
-        .setLabel("🏁 Make predictions")
+        .setLabel("🏁 Voorspellingen invullen")
         .setURL(predictionUrl)
     ),
   ];
@@ -76,31 +74,31 @@ function statsButton(meetingKey: number, preview: boolean): ActionRowBuilder<But
       new ButtonBuilder()
         .setCustomId(preview ? F1_STATS_PREVIEW_CUSTOM_ID : `${F1_STATS_CUSTOM_ID_PREFIX}${meetingKey}`)
         .setStyle(ButtonStyle.Secondary)
-        .setLabel("📊 View more statistics")
+        .setLabel("📊 Meer statistieken")
     ),
   ];
 }
 
-function reminderFields(schedule: F1StageSchedule, meeting: F1Meeting, timezone: string) {
+function reminderFields(schedule: F1StageSchedule, meeting: F1Meeting) {
   const fields: { name: string; value: string; inline: boolean }[] = [];
   if (schedule.predictionDeadline) {
     fields.push({
-      name: "Prediction deadline",
-      value: formatWhen(schedule.predictionDeadline, timezone),
+      name: "Deadline voorspellingen",
+      value: formatDiscordDateTime(schedule.predictionDeadline),
       inline: false,
     });
   }
   if (meeting.qualifying && !meeting.qualifying.cancelled) {
     fields.push({
-      name: "Qualifying",
-      value: formatWhen(meeting.qualifying.dateStart, timezone),
+      name: "Kwalificatie",
+      value: formatDiscordDateTime(meeting.qualifying.dateStart),
       inline: true,
     });
   }
   if (meeting.race && !meeting.race.cancelled) {
     fields.push({
       name: "Race",
-      value: formatWhen(meeting.race.dateStart, timezone),
+      value: formatDiscordDateTime(meeting.race.dateStart),
       inline: true,
     });
   }
@@ -108,7 +106,7 @@ function reminderFields(schedule: F1StageSchedule, meeting: F1Meeting, timezone:
   if (sprint) {
     fields.push({
       name: "Sprint",
-      value: formatWhen(sprint.dateStart, timezone),
+      value: formatDiscordDateTime(sprint.dateStart),
       inline: true,
     });
   }
@@ -119,18 +117,14 @@ export function buildReminderPayload(options: {
   stage: Exclude<F1ReminderStage, "results">;
   meeting: F1Meeting;
   schedule: F1StageSchedule;
-  timezone: string;
   roleId: string;
   predictionUrl: string | null;
   now?: Date;
   test?: boolean;
 }): F1MessagePayload {
-  const { stage, meeting, schedule, timezone, roleId, predictionUrl, test } = options;
+  const { stage, meeting, schedule, roleId, predictionUrl, test } = options;
   const now = options.now ?? new Date();
-  const embed = new EmbedBuilder()
-    .setColor(F1_EMBED_COLOR)
-    .setFooter({ text: `Times in ${timezone}` })
-    .setTimestamp(new Date());
+  const embed = brandEmbed({ color: F1_EMBED_COLOR, footer: "F1", timestamp: true });
   applyFlag(embed, meeting);
 
   const roleMention = `<@&${roleId}>`;
@@ -140,32 +134,30 @@ export function buildReminderPayload(options: {
   let description: string;
 
   if (stage === "predictions_open") {
-    content = `${roleMention} ${prefix}Predictions are open for the **${meeting.name}**.`;
-    title = `${meeting.name} — predictions are open`;
-    description = "Submit your predictions before qualifying.";
+    content = `${roleMention} ${prefix}De voorspellingen voor de **${meeting.name}** zijn open.`;
+    title = `${meeting.name} — voorspellingen zijn open`;
+    description = "Vul je voorspellingen in vóór de kwalificatie.";
   } else if (stage === "final_prediction") {
-    content = `${roleMention} ${prefix}Don't forget — predictions close soon for the **${meeting.name}**.`;
-    title = `${meeting.name} — predictions close soon`;
+    content = `${roleMention} ${prefix}Niet vergeten: de voorspellingen voor de **${meeting.name}** sluiten bijna.`;
+    title = `${meeting.name} — voorspellingen sluiten bijna`;
     description = schedule.predictionDeadline
-      ? `Deadline: **${formatWhen(schedule.predictionDeadline, timezone)}**`
-      : "Predictions close shortly.";
+      ? `Deadline: ${formatDiscordDateTime(schedule.predictionDeadline)}`
+      : "De voorspellingen sluiten zo.";
   } else {
-    content = `${roleMention} ${prefix}The **${meeting.name}** race starts in 1 hour.`;
-    title = `${meeting.name} — race starts in 1 hour`;
+    content = `${roleMention} ${prefix}De race van de **${meeting.name}** begint over 1 uur.`;
+    title = `${meeting.name} — race begint over 1 uur`;
     const deadlinePassed =
       !schedule.predictionDeadline || now.getTime() >= schedule.predictionDeadline.getTime();
     description = deadlinePassed
-      ? "Predictions are locked."
-      : "Last chance if you have not submitted yet.";
+      ? "Voorspellingen zijn gesloten."
+      : "Laatste kans als je nog niet voorspeld hebt.";
   }
 
-  embed.setTitle(title).setDescription(description).addFields(reminderFields(schedule, meeting, timezone));
+  embed.setTitle(title).setDescription(description).addFields(reminderFields(schedule, meeting));
 
   const url = predictionUrl;
   if (!url && (stage === "predictions_open" || stage === "final_prediction")) {
-    console.warn(
-      "f1 reminder: prediction URL is not configured; omitting Make predictions button. Set /f1-reminder set-prediction-url or F1_PREDICTION_URL."
-    );
+    console.warn("f1 reminder: prediction URL is not configured; set it in dashboard bot settings or F1_PREDICTION_URL.");
   }
 
   return {
@@ -184,25 +176,24 @@ function line(position: number, name: string, team: string | null, extra?: strin
 export function buildResultsPayload(options: {
   meeting: F1Meeting;
   results: F1RaceResults;
-  timezone: string;
   preview?: boolean;
 }): F1MessagePayload {
   const { meeting, results, preview } = options;
-  const embed = new EmbedBuilder()
-    .setColor(F1_EMBED_COLOR)
-    .setTitle(preview ? `${meeting.name} — TEST results preview` : `${meeting.name} — race results`)
-    .setFooter({
-      text: preview
-        ? "TEST PREVIEW — sample data, not official results"
-        : "Results after the completed race",
-    })
-    .setTimestamp(new Date());
+  const embed = brandEmbed({
+    color: F1_EMBED_COLOR,
+    title: preview ? `${meeting.name} — TEST: voorbeelduitslag` : `${meeting.name} — uitslag`,
+    footer: preview ? "F1 · TEST — voorbeelddata, geen officiële uitslag" : "F1",
+    timestamp: true,
+  });
+  if (meeting.race && !meeting.race.cancelled) {
+    embed.setDescription(`Race verreden op ${time(meeting.race.dateStart, TimestampStyles.LongDate)}`);
+  }
   applyFlag(embed, meeting);
 
   const top5 = results.classification.filter((row) => row.position != null).slice(0, 5);
   if (top5.length > 0) {
     embed.addFields({
-      name: "Race result",
+      name: "Uitslag",
       value: top5
         .map((row) => line(row.position!, row.name, row.team))
         .join("\n")
@@ -214,16 +205,16 @@ export function buildResultsPayload(options: {
   const stats: string[] = [];
   if (results.fastestLap) {
     const team = results.fastestLap.team ? ` (${results.fastestLap.team})` : "";
-    stats.push(`Fastest lap: **${results.fastestLap.name}**${team} — ${results.fastestLap.timeLabel}`);
+    stats.push(`Snelste ronde: **${results.fastestLap.name}**${team} — ${results.fastestLap.timeLabel}`);
   }
   if (results.biggestGain) {
     stats.push(
-      `Biggest gain: **${results.biggestGain.driver}** P${results.biggestGain.grid} → P${results.biggestGain.finish} (+${results.biggestGain.places})`
+      `Grootste winst: **${results.biggestGain.driver}** P${results.biggestGain.grid} → P${results.biggestGain.finish} (+${results.biggestGain.places})`
     );
   }
   if (results.biggestLoss) {
     stats.push(
-      `Biggest loss: **${results.biggestLoss.driver}** P${results.biggestLoss.grid} → P${results.biggestLoss.finish} (${results.biggestLoss.places})`
+      `Grootste verlies: **${results.biggestLoss.driver}** P${results.biggestLoss.grid} → P${results.biggestLoss.finish} (${results.biggestLoss.places})`
     );
   }
   if (results.dnfs.length > 0) {
@@ -231,15 +222,15 @@ export function buildResultsPayload(options: {
     stats.push(`DNF/DNS/DSQ: ${names}`);
   }
   if (stats.length > 0) {
-    embed.addFields({ name: "Race notes", value: stats.join("\n").slice(0, 1024), inline: false });
+    embed.addFields({ name: "Hoogtepunten", value: stats.join("\n").slice(0, 1024), inline: false });
   }
 
   const drivers = results.driverStandings.slice(0, 5);
   if (drivers.length > 0) {
     embed.addFields({
-      name: "Drivers championship",
+      name: "Rijderskampioenschap",
       value: drivers
-        .map((row) => `**P${row.position}** ${row.name} — ${row.points} pts`)
+        .map((row) => `**P${row.position}** ${row.name} — ${row.points} ptn`)
         .join("\n")
         .slice(0, 1024),
       inline: false,
@@ -249,9 +240,9 @@ export function buildResultsPayload(options: {
   const teams = results.constructorStandings.slice(0, 3);
   if (teams.length > 0) {
     embed.addFields({
-      name: "Constructors championship",
+      name: "Constructeurskampioenschap",
       value: teams
-        .map((row) => `**P${row.position}** ${row.name} — ${row.points} pts`)
+        .map((row) => `**P${row.position}** ${row.name} — ${row.points} ptn`)
         .join("\n")
         .slice(0, 1024),
       inline: false,
@@ -266,29 +257,31 @@ export function buildResultsPayload(options: {
 }
 
 export function buildExtraStatsEmbed(results: F1RaceResults): EmbedBuilder {
-  const embed = new EmbedBuilder()
-    .setColor(F1_EMBED_COLOR)
-    .setTitle(`${results.meetingName} — more statistics`)
-    .setTimestamp(new Date());
+  const embed = brandEmbed({
+    color: F1_EMBED_COLOR,
+    title: `${results.meetingName} — meer statistieken`,
+    footer: "F1",
+    timestamp: true,
+  });
 
   if (results.classification.length > 0) {
     const order = results.classification
       .map((row) => {
         const pos = row.position != null ? `P${row.position}` : "—";
-        const grid = row.grid != null ? ` (grid P${row.grid})` : "";
+        const grid = row.grid != null ? ` (start P${row.grid})` : "";
         const status = row.statusText ? ` ${row.statusText}` : "";
         const team = row.team ? ` — ${row.team}` : "";
         return `${pos} ${row.name}${team}${grid}${status}`;
       })
       .join("\n")
       .slice(0, 1024);
-    embed.addFields({ name: "Finishing order", value: order || "Unavailable", inline: false });
+    embed.addFields({ name: "Volledige uitslag", value: order || "niet beschikbaar", inline: false });
   }
 
   if (results.fastestLap) {
-    const lap = results.fastestLap.lapNumber != null ? ` (lap ${results.fastestLap.lapNumber})` : "";
+    const lap = results.fastestLap.lapNumber != null ? ` (ronde ${results.fastestLap.lapNumber})` : "";
     embed.addFields({
-      name: "Fastest lap",
+      name: "Snelste ronde",
       value: `${results.fastestLap.name} — ${results.fastestLap.timeLabel}${lap}`,
       inline: false,
     });
@@ -296,7 +289,7 @@ export function buildExtraStatsEmbed(results: F1RaceResults): EmbedBuilder {
 
   if (results.pitStops.length > 0) {
     embed.addFields({
-      name: "Pit stops",
+      name: "Pitstops",
       value: results.pitStops
         .map((row) => `${row.driver}: ${row.stops}`)
         .join("\n")
@@ -307,7 +300,7 @@ export function buildExtraStatsEmbed(results: F1RaceResults): EmbedBuilder {
 
   if (results.dnfs.length > 0) {
     embed.addFields({
-      name: "Did not finish",
+      name: "Uitgevallen",
       value: results.dnfs
         .map((row) => `${row.name}${row.statusText ? ` (${row.statusText})` : ""}`)
         .join("\n")
