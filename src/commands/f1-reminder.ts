@@ -18,7 +18,6 @@ import {
   nextScheduledAction,
 } from "../f1/stages.js";
 import {
-  F1_TEST_STAGES,
   isF1TestStage,
   resolveMeetingForPreview,
   sendF1TestPreview,
@@ -80,8 +79,6 @@ async function handleStatus(interaction: ChatInputCommandInteraction) {
 }
 
 async function handleTestSchedule(interaction: ChatInputCommandInteraction) {
-  const guildId = interaction.guildId!;
-  const timezone = await getGuildTimezone(guildId);
   const now = new Date();
   const meeting = await resolveMeetingForPreview(now);
   if (!meeting) {
@@ -95,13 +92,10 @@ async function handleTestSchedule(interaction: ChatInputCommandInteraction) {
     `**${meeting.name}** — zo test je zonder op het echte raceweekend te wachten`,
     "",
     "Direct een voorbeeld in Discord (aanbevolen):",
-    "`/f1-reminder test-send stage:predictions_open`",
-    "`/f1-reminder test-send stage:final_prediction`",
-    "`/f1-reminder test-send stage:race_soon`",
-    "`/f1-reminder test-send stage:results`",
+    "Gebruik `/f1-reminder test-send` en kies bij `stage` voor *Voorspellingen open*, *Laatste herinnering*, *Race begint bijna* of *Uitslag*.",
     "Deze gebruiken de echte cyclus (oud bericht verwijderen, nieuw versturen, opslaan), vermelden de rol bij herinneringen en markeren de echte planning **niet** als verstuurd.",
     "",
-    `Echte planning (tijdzone ${timezone}):`,
+    "Echte planning:",
     `• Voorspellingen open: ${fmt(real.predictionsOpenAt)}`,
     `• Laatste herinnering: ${fmt(real.finalPredictionAt)}`,
     `• Deadline voorspellingen: ${fmt(real.predictionDeadline)}`,
@@ -171,7 +165,7 @@ const f1Reminder: Command = {
     if (sub === "test-send") {
       const rawStage = interaction.options.getString("stage") ?? "predictions_open";
       if (!isF1TestStage(rawStage)) {
-        await interaction.editReply(`Onbekende fase. Kies er één uit: ${F1_TEST_STAGES.join(", ")}.`);
+        await interaction.editReply("Onbekende fase. Kies bij `stage` voor *Voorspellingen open*, *Laatste herinnering*, *Race begint bijna* of *Uitslag*.");
         return;
       }
 
@@ -183,7 +177,8 @@ const f1Reminder: Command = {
       if (!result.ok) {
         const hints: Record<string, string> = {
           channel_and_role_required: `Stel eerst een kanaal en een rol in via ${botSettingsLink()}.`,
-          no_meeting: "Er is geen Grand Prix gevonden om te previewen.",
+          no_meeting: "Er is geen Grand Prix gevonden voor een testvoorbeeld.",
+          no_channel: `Ik kan het F1-kanaal niet gebruiken. Kies een kanaal via ${botSettingsLink()}.`,
         };
         const hint = hints[result.reason];
         if (!hint) console.error("f1-reminder: test-send failed", result.reason);

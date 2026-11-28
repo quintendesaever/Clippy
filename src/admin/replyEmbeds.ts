@@ -81,7 +81,7 @@ export type F1StatusMeeting = {
   raceAt: Date | null;
   latestStage: F1ReminderStage | null;
   next: { stage: F1ReminderStage | "idle"; at: Date | null; waitingForResults: boolean };
-  /** Only set while waiting for published results. */
+  /** Deadline for checking published results, when available. */
   resultsGiveUpAt: Date | null;
   /** Only set while the results check still lies in the future. */
   resultsCheckStartsAt: Date | null;
@@ -152,6 +152,7 @@ export function buildF1StatusEmbed(input: F1StatusInput): EmbedBuilder {
     value: [
       `Testmodus: ${yesNo(input.testMode)}`,
       `Laatst verstuurd: ${lastSent}`,
+      `Huidige Grand Prix: ${meeting ? `\`${meeting.id}\`` : "geen"}`,
       `Opgeslagen Grand Prix: ${storedId}`,
       `Actief bericht: ${activeId}`,
     ].join("\n"),
@@ -161,8 +162,8 @@ export function buildF1StatusEmbed(input: F1StatusInput): EmbedBuilder {
 }
 
 export function buildChannelSyncEmbed(input: { synced: number; removed: number }): EmbedBuilder {
-  const lines = [`**${input.synced}** kanalen gesynchroniseerd.`];
-  if (input.removed > 0) lines.push(`**${input.removed}** verwijderde kanalen opgeruimd.`);
+  const lines = [`**${input.synced}** ${input.synced === 1 ? "kanaal" : "kanalen"} gesynchroniseerd.`];
+  if (input.removed > 0) lines.push(`**${input.removed}** ${input.removed === 1 ? "verwijderd kanaal" : "verwijderde kanalen"} opgeruimd.`);
   return brandEmbed({
     title: "Kanalen gesynchroniseerd",
     description: lines.join("\n"),
@@ -172,9 +173,9 @@ export function buildChannelSyncEmbed(input: { synced: number; removed: number }
 }
 
 export function buildMemberSyncEmbed(input: { humans: number; bots: number }): EmbedBuilder {
-  const lines = [`**${input.humans}** leden gesynchroniseerd.`];
+  const lines = [`**${input.humans}** ${input.humans === 1 ? "lid" : "leden"} gesynchroniseerd.`];
   if (input.bots > 0) {
-    lines.push(`**${input.bots}** bots opgeslagen, maar uitgesloten van de statistieken.`);
+    lines.push(`**${input.bots}** ${input.bots === 1 ? "bot" : "bots"} opgeslagen, maar uitgesloten van de statistieken.`);
   }
   return brandEmbed({
     title: "Leden gesynchroniseerd",
@@ -189,7 +190,7 @@ export function buildBackfillEmbed(input: {
   channels: number;
   failedChannels: string[];
 }): EmbedBuilder {
-  const lines = [`**${input.processed}** berichten verwerkt in **${input.channels}** kanalen.`];
+  const lines = [`**${input.processed}** ${input.processed === 1 ? "bericht" : "berichten"} verwerkt in **${input.channels}** ${input.channels === 1 ? "kanaal" : "kanalen"}.`];
   const failed = input.failedChannels.length > 0;
   if (failed) {
     const shown = input.failedChannels.slice(0, 10).map((name) => `#${name}`);

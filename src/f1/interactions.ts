@@ -57,7 +57,7 @@ export async function handleF1Button(interaction: ButtonInteraction): Promise<bo
       const meetings = await fetchSeasonMeetings();
       const meeting = findMeetingByKey(meetings, meetingKey);
       if (!meeting) {
-        await interaction.editReply("Deze Grand Prix is niet meer gevonden.");
+        await interaction.editReply("Ik kan deze Grand Prix niet meer vinden.");
         return;
       }
       const results = await fetchRaceWeekendResults(meeting);

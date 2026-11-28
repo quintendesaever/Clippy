@@ -108,7 +108,17 @@ describe("reply embeds", () => {
     const diag = fieldValue(embed, "Diagnose");
     assert.match(diag, /Testmodus: nee/);
     assert.match(diag, /Laatst verstuurd: Voorspellingen open/);
-    assert.match(diag, /`meeting-1`/);
+    assert.match(diag, /Opgeslagen Grand Prix: `meeting-1`/);
+    assert.match(diag, /Huidige Grand Prix: `meeting-1`/);
+    const waiting = buildF1StatusEmbed({
+      ...f1Base,
+      meeting: { id: "meeting-2", name: "GP", qualifyingAt: null, predictionDeadline: null, sprintAt: null,
+        raceAt: null, latestStage: null, next: { stage: "idle", at: null, waitingForResults: true },
+        resultsGiveUpAt: at, resultsCheckStartsAt: null },
+    });
+    assert.match(fieldValue(waiting, "Planning"), /Volgende fase: \*\*Niets gepland\*\*/);
+    assert.match(fieldValue(waiting, "Planning"), new RegExp(`Wachten op de uitslag tot <t:${unix}:F>`));
+    assert.match(fieldValue(waiting, "Diagnose"), /Huidige Grand Prix: `meeting-2`/);
   });
 
   it("f1 status embed says when no Grand Prix is planned", () => {
@@ -128,6 +138,7 @@ describe("reply embeds", () => {
     assert.match(embed.data.description ?? "", /\*\*12\*\* kanalen gesynchroniseerd/);
     assert.match(embed.data.description ?? "", /\*\*2\*\* verwijderde kanalen opgeruimd/);
     assert.doesNotMatch(buildChannelSyncEmbed({ synced: 3, removed: 0 }).data.description ?? "", /opgeruimd/);
+    assert.equal(buildChannelSyncEmbed({ synced: 1, removed: 1 }).data.description, "**1** kanaal gesynchroniseerd.\n**1** verwijderd kanaal opgeruimd.");
   });
 
   it("member sync embed mentions bots excluded from stats", () => {
@@ -136,6 +147,7 @@ describe("reply embeds", () => {
     assert.match(embed.data.description ?? "", /\*\*40\*\* leden gesynchroniseerd/);
     assert.match(embed.data.description ?? "", /\*\*3\*\* bots opgeslagen, maar uitgesloten van de statistieken/);
     assert.doesNotMatch(buildMemberSyncEmbed({ humans: 5, bots: 0 }).data.description ?? "", /bots/);
+    assert.equal(buildMemberSyncEmbed({ humans: 1, bots: 1 }).data.description, "**1** lid gesynchroniseerd.\n**1** bot opgeslagen, maar uitgesloten van de statistieken.");
   });
 
   it("backfill embed lists failed channels without raw error text", () => {
@@ -149,6 +161,10 @@ describe("reply embeds", () => {
     const description = warn.data.description ?? "";
     assert.match(description, /#algemeen, #memes/);
     assert.match(description, /Details staan in de botlogs\./);
-    assert.doesNotMatch(description, /error|duplicate key|PGRST/i);
+    assert.equal(description, "**10** berichten verwerkt in **8** kanalen.\n\nDeze kanalen konden niet (volledig) worden ingelezen: #algemeen, #memes.\nDetails staan in de botlogs.");
+    const many = buildBackfillEmbed({ processed: 1, channels: 1, failedChannels: Array.from({ length: 12 }, (_, i) => `kanaal${i + 1}`) });
+    assert.match(many.data.description ?? "", /^\*\*1\*\* bericht verwerkt in \*\*1\*\* kanaal\./);
+    assert.match(many.data.description ?? "", /#kanaal10 en nog 2 andere\./);
+    assert.doesNotMatch(many.data.description ?? "", /#kanaal11/);
   });
 });

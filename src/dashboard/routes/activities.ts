@@ -96,7 +96,7 @@ export function createActivitiesRouter(ctx: DashboardContext): Router {
         input: parseActivityBody(req.body),
       });
       if (!event) {
-        res.status(404).json({ error: "Activity not found" });
+        res.status(404).json({ error: "Activiteit niet gevonden." });
         return;
       }
       recordAnalyticsEvent({
@@ -137,7 +137,7 @@ export function createActivitiesRouter(ctx: DashboardContext): Router {
     try {
       const deleted = await deleteActivity({ guildId, userId, activityId });
       if (!deleted) {
-        res.status(404).json({ error: "Activity not found" });
+        res.status(404).json({ error: "Activiteit niet gevonden." });
         return;
       }
       recordAnalyticsEvent({
@@ -172,7 +172,7 @@ export function createActivitiesRouter(ctx: DashboardContext): Router {
         avatarHash: session.user!.avatar,
       });
       if (!joined) {
-        res.status(404).json({ error: "Activity not found" });
+        res.status(404).json({ error: "Activiteit niet gevonden." });
         return;
       }
       recordAnalyticsEvent({
@@ -202,7 +202,7 @@ export function createActivitiesRouter(ctx: DashboardContext): Router {
     try {
       const result = await leaveActivity({ guildId, userId, activityId });
       if (result === "not_found") {
-        res.status(404).json({ error: "Activity not found" });
+        res.status(404).json({ error: "Activiteit niet gevonden." });
         return;
       }
       recordAnalyticsEvent({

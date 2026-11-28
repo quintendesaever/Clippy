@@ -57,25 +57,25 @@ function validateActivityInput(
 } {
   const title = typeof input.title === "string" ? input.title.trim() : "";
   if (!title) {
-    throw new ActivityValidationError("title is required");
+    throw new ActivityValidationError("Titel is verplicht.");
   }
   if (title.length > TITLE_MAX) {
-    throw new ActivityValidationError(`title must be at most ${TITLE_MAX} characters`);
+    throw new ActivityValidationError(`Een titel mag maximaal ${TITLE_MAX} tekens bevatten.`);
   }
 
   const start = input.start;
   const end = input.end;
   if (!(start instanceof Date) || Number.isNaN(start.getTime())) {
-    throw new ActivityValidationError("start must be a valid date");
+    throw new ActivityValidationError("Starttijd is geen geldige datum.");
   }
   if (!(end instanceof Date) || Number.isNaN(end.getTime())) {
-    throw new ActivityValidationError("end must be a valid date");
+    throw new ActivityValidationError("Eindtijd is geen geldige datum.");
   }
   if (end.getTime() <= start.getTime()) {
-    throw new ActivityValidationError("end must be after start");
+    throw new ActivityValidationError("De eindtijd moet na de starttijd liggen.");
   }
   if (end.getTime() - start.getTime() > MAX_DURATION_MS) {
-    throw new ActivityValidationError("activity may be at most 12 hours");
+    throw new ActivityValidationError("Een activiteit duurt maximaal 12 uur.");
   }
 
   const startDay = dayKeyInTimezone(start, guildTimezone);
@@ -89,7 +89,7 @@ function validateActivityInput(
   const sameDay = startDay === endDay;
   const endsNextMidnight = isMidnightEnd && endDay === addCalendarDays(startDay, 1);
   if (!sameDay && !endsNextMidnight) {
-    throw new ActivityValidationError("activity must start and end on the same day");
+    throw new ActivityValidationError("Een activiteit moet op dezelfde dag beginnen en eindigen.");
   }
   if (
     startZoned.getHours() === 0 &&
@@ -97,7 +97,7 @@ function validateActivityInput(
     endZoned.getHours() === 0 &&
     endZoned.getMinutes() === 0
   ) {
-    throw new ActivityValidationError("all-day activities are not supported");
+    throw new ActivityValidationError("Activiteiten die de hele dag duren worden niet ondersteund.");
   }
 
   const location = trimOrNull(input.location, LOCATION_MAX);
@@ -403,7 +403,7 @@ export async function leaveActivity(params: {
   }
   if (!activity) return "not_found";
   if (activity.created_by === userId) {
-    throw new ActivityValidationError("De organisator kan zich niet afmelden");
+    throw new ActivityValidationError("De organisator kan zich niet afmelden.");
   }
 
   const { data, error } = await supabase
