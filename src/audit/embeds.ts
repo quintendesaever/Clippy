@@ -1,14 +1,7 @@
-import { EmbedBuilder } from "discord.js";
-import type { AuditEvent, AuditSeverity } from "./types.js";
+import type { EmbedBuilder } from "discord.js";
+import { brandEmbed, STATUS_COLORS } from "../embeds.js";
+import type { AuditEvent } from "./types.js";
 
-export const AUDIT_COLORS: Record<AuditSeverity, number> = {
-  info: 0x3b82f6,
-  success: 0x22c55e,
-  warn: 0xf59e0b,
-  error: 0xef4444,
-};
-
-const AUDIT_FOOTER = "Clippy audit";
 const DEFAULT_MAX_TEXT = 400;
 
 const SECRET_PATTERNS: RegExp[] = [
@@ -42,19 +35,20 @@ function actorValue(event: AuditEvent): string | null {
 
 export function buildAuditEmbed(event: AuditEvent): EmbedBuilder {
   const severity = event.severity ?? "info";
-  const embed = new EmbedBuilder()
-    .setTitle(sanitizeAuditText(event.title, 256))
-    .setColor(AUDIT_COLORS[severity])
-    .setTimestamp(new Date())
-    .setFooter({ text: AUDIT_FOOTER });
+  const embed = brandEmbed({
+    title: sanitizeAuditText(event.title, 256),
+    color: STATUS_COLORS[severity],
+    timestamp: true,
+    footer: "Auditlog",
+  });
 
   const actor = actorValue(event);
   if (actor) {
-    embed.addFields({ name: "Member", value: sanitizeAuditText(actor, 1024), inline: true });
+    embed.addFields({ name: "Lid", value: sanitizeAuditText(actor, 1024), inline: true });
   }
   if (event.target) {
     embed.addFields({
-      name: "Target",
+      name: "Doel",
       value: sanitizeAuditText(event.target, 1024),
       inline: true,
     });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildAuditEmbed, sanitizeAuditText, AUDIT_COLORS } from "./embeds.js";
+import { buildAuditEmbed, sanitizeAuditText } from "./embeds.js";
+import { STATUS_COLORS } from "../embeds.js";
 import type { AuditEvent } from "./types.js";
 
 describe("sanitizeAuditText", () => {
@@ -29,18 +30,18 @@ describe("buildAuditEmbed", () => {
     const event: AuditEvent = {
       guildId: "g1",
       category: "members",
-      title: "Member joined",
+      title: "Lid toegetreden",
       severity: "success",
       actor: { id: "u1", tag: "alice" },
       target: "unused-for-join",
       details: "Welcome",
     };
     const embed = buildAuditEmbed(event).toJSON();
-    assert.equal(embed.title, "Member joined");
-    assert.equal(embed.color, AUDIT_COLORS.success);
-    assert.equal(embed.footer?.text, "Clippy audit");
-    assert.ok(embed.fields?.some((field) => field.name === "Member" && field.value.includes("u1")));
-    assert.ok(embed.fields?.some((field) => field.name === "Target"));
+    assert.equal(embed.title, "Lid toegetreden");
+    assert.equal(embed.color, STATUS_COLORS.success);
+    assert.equal(embed.footer?.text, "Clippy · Auditlog");
+    assert.ok(embed.fields?.some((field) => field.name === "Lid" && field.value.includes("u1")));
+    assert.ok(embed.fields?.some((field) => field.name === "Doel"));
     assert.ok(embed.fields?.some((field) => field.name === "Details" && field.value === "Welcome"));
     assert.ok(embed.timestamp);
   });
@@ -49,12 +50,12 @@ describe("buildAuditEmbed", () => {
     const embed = buildAuditEmbed({
       guildId: "g1",
       category: "command_errors",
-      title: "Command failed",
+      title: "Commando mislukt",
       severity: "error",
       target: "/stats",
       details: "ECONNRESET\n    at processTicksAndRejections",
     }).toJSON();
-    assert.equal(embed.color, AUDIT_COLORS.error);
+    assert.equal(embed.color, STATUS_COLORS.error);
     const details = embed.fields?.find((field) => field.name === "Details")?.value ?? "";
     assert.equal(details, "ECONNRESET");
     assert.doesNotMatch(details, /processTicks/);

@@ -35,9 +35,9 @@ describe("role and channel summaries", () => {
   it("logs name, color, and permission changes but skips position-only updates", () => {
     assert.equal(summarizeRoleUpdate(role(), role()), null);
     const named = summarizeRoleUpdate(role(), role({ name: "moderators" }));
-    assert.deepEqual(named, ["Name: mods → moderators"]);
+    assert.deepEqual(named, ["Naam: mods → moderators"]);
     const colored = summarizeRoleUpdate(role(), role({ hexColor: "#ff0000" }));
-    assert.deepEqual(colored, ["Color: #99aab5 → #ff0000"]);
+    assert.deepEqual(colored, ["Kleur: #99aab5 → #ff0000"]);
     const perms = summarizeRoleUpdate(
       role(),
       role({ permissions: PermissionFlagsBits.ManageGuild })
@@ -57,10 +57,10 @@ describe("role and channel summaries", () => {
       null
     );
     assert.deepEqual(summarizeChannelUpdate(channel(), channel({ name: "chat" })), [
-      "Name: general → chat",
+      "Naam: general → chat",
     ]);
     assert.ok(
-      summarizeChannelUpdate(channel(), channel({ parentId: "cat2" }))?.[0]?.includes("Category")
+      summarizeChannelUpdate(channel(), channel({ parentId: "cat2" }))?.[0]?.includes("Categorie")
     );
   });
 });
@@ -122,14 +122,14 @@ describe("summarizeBotSettingsChanges", () => {
         },
       })
     );
-    assert.ok(details.some((line) => line.includes("Timezone")));
-    assert.ok(details.some((line) => line.includes("F1 reminders")));
-    assert.ok(details.some((line) => line.includes("F1 prediction URL updated")));
-    assert.ok(details.some((line) => line.includes("Library")));
+    assert.ok(details.some((line) => line.includes("Tijdzone")));
+    assert.ok(details.some((line) => line.includes("F1-herinneringen")));
+    assert.ok(details.some((line) => line.includes("F1-voorspellingslink bijgewerkt")));
+    assert.ok(details.some((line) => line.includes("Bibliotheek")));
     assert.ok(details.some((line) => line.includes("09:00–21:00")));
     assert.ok(details.every((line) => !line.includes("secret.example")));
     assert.ok(details.every((line) => !line.includes("token=abc")));
-    assert.ok(details.some((line) => line.includes("Audit logging")));
-    assert.ok(details.some((line) => line.includes("Log roles")));
+    assert.ok(details.some((line) => line.includes("Logging")));
+    assert.ok(details.some((line) => line.includes("Logcategorie Rollen")));
   });
 });

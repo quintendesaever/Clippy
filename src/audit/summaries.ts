@@ -28,11 +28,11 @@ export function isAuditableChannelType(type: ChannelType): boolean {
 export function channelTypeLabel(type: ChannelType): string {
   switch (type) {
     case ChannelType.GuildText:
-      return "text";
+      return "tekst";
     case ChannelType.GuildAnnouncement:
-      return "announcement";
+      return "aankondiging";
     case ChannelType.GuildCategory:
-      return "category";
+      return "categorie";
     default:
       return `type ${type}`;
   }
@@ -46,10 +46,10 @@ export function summarizeRoleUpdate(before: RoleSnapshot, after: RoleSnapshot): 
   if (after.managed || before.managed) return null;
   const details: string[] = [];
   if (before.name !== after.name) {
-    details.push(`Name: ${before.name} → ${after.name}`);
+    details.push(`Naam: ${before.name} → ${after.name}`);
   }
   if (before.hexColor !== after.hexColor) {
-    details.push(`Color: ${before.hexColor} → ${after.hexColor}`);
+    details.push(`Kleur: ${before.hexColor} → ${after.hexColor}`);
   }
   if (before.permissions !== after.permissions) {
     const oldNames = permissionNames(before.permissions);
@@ -65,7 +65,7 @@ export function summarizeRoleUpdate(before: RoleSnapshot, after: RoleSnapshot): 
       const shown = removed.slice(0, 6).join(", ");
       parts.push(`−${shown}${removed.length > 6 ? "…" : ""}`);
     }
-    details.push(parts.length > 0 ? `Permissions: ${parts.join("; ")}` : "Permissions updated");
+    details.push(parts.length > 0 ? `Permissies: ${parts.join("; ")}` : "Permissies gewijzigd");
   }
   return details.length > 0 ? details : null;
 }
@@ -79,12 +79,12 @@ export function summarizeChannelUpdate(
   }
   const details: string[] = [];
   if (before.name !== after.name) {
-    details.push(`Name: ${before.name} → ${after.name}`);
+    details.push(`Naam: ${before.name} → ${after.name}`);
   }
   if (before.parentId !== after.parentId) {
-    const from = before.parentId ? `<#${before.parentId}>` : "none";
-    const to = after.parentId ? `<#${after.parentId}>` : "none";
-    details.push(`Category: ${from} → ${to}`);
+    const from = before.parentId ? `<#${before.parentId}>` : "geen";
+    const to = after.parentId ? `<#${after.parentId}>` : "geen";
+    details.push(`Categorie: ${from} → ${to}`);
   }
   if (before.type !== after.type) {
     details.push(`Type: ${channelTypeLabel(before.type)} → ${channelTypeLabel(after.type)}`);
