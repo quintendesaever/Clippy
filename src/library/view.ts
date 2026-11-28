@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { nl } from "date-fns/locale";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -7,11 +8,13 @@ import {
   LabelBuilder,
   ModalBuilder,
   StringSelectMenuBuilder,
+  time,
+  TimestampStyles,
 } from "discord.js";
-import { formatTimeInTimezone } from "../../shared/timetable/dates.js";
 import { resolveMemberDisplayName } from "../../shared/memberName.js";
 import type { MemberLabel } from "../dashboard/memberLabels.js";
-import { formatMinutesAsHhmm } from "./time.js";
+import { brandEmbed } from "../embeds.js";
+import { zonedDateFromDayAndMinutes } from "./time.js";
 import {
   LIBRARY_CLEAR_BUTTON_ID,
   LIBRARY_END_HOUR_FIELD,
@@ -23,7 +26,6 @@ import {
   type LibraryVisit,
 } from "./types.js";
 
-const LIBRARY_EMBED_COLOR = 0x2b6cb0;
 const DESCRIPTION_LIMIT = 3900;
 
 export type LibraryMessagePayload = {
@@ -45,7 +47,8 @@ function libraryVisitDisplayName(
 
 function formatLibraryDayLabel(dayKey: string): string {
   const [year, month, day] = dayKey.split("-").map(Number);
-  return format(new Date(year, month - 1, day, 12, 0, 0), "EEE d MMM yyyy");
+  const date = new Date(year, month - 1, day, 12, 0, 0);
+  return format(date, "EEEE d MMMM", { locale: nl });
 }
 
 export function buildLibraryDescription(input: {
@@ -55,21 +58,23 @@ export function buildLibraryDescription(input: {
   closeMinutes: number;
   visits: Array<{ userId: string; startAt: string; endAt: string; displayName: string }>;
 }): string {
-  const hours = `${formatMinutesAsHhmm(input.openMinutes)}–${formatMinutesAsHhmm(input.closeMinutes)}`;
+  const openDate = zonedDateFromDayAndMinutes(input.dayKey, input.openMinutes, input.timezone);
+  const closeDate = zonedDateFromDayAndMinutes(input.dayKey, input.closeMinutes, input.timezone);
+  const hours = `${time(openDate, TimestampStyles.ShortTime)}–${time(closeDate, TimestampStyles.ShortTime)}`;
   const header = [
-    `Open ${hours} · ${input.timezone}`,
+    `Open ${hours}`,
     "",
-    "**Today's visits**",
+    "**Bezoeken vandaag**",
   ];
 
   const sorted = [...input.visits].sort((a, b) => a.startAt.localeCompare(b.startAt));
   const lines =
     sorted.length === 0
-      ? ["No visits planned yet."]
+      ? ["Nog geen bezoeken gepland."]
       : sorted.map((visit) => {
-          const start = formatTimeInTimezone(visit.startAt, input.timezone);
-          const end = formatTimeInTimezone(visit.endAt, input.timezone);
-          return `\`${start}–${end}\`  ${visit.displayName}`;
+          const start = time(new Date(visit.startAt), TimestampStyles.ShortTime);
+          const end = time(new Date(visit.endAt), TimestampStyles.ShortTime);
+          return `${start}–${end}  ${visit.displayName}`;
         });
 
   let body = lines.join("\n");
@@ -78,14 +83,14 @@ export function buildLibraryDescription(input: {
     let omitted = 0;
     for (const line of lines) {
       const next = [...kept, line].join("\n");
-      const suffix = `\n…and ${omitted + (lines.length - kept.length - 1) + 1} more`;
+      const suffix = `\n…en nog ${omitted + (lines.length - kept.length - 1) + 1}`;
       if (header.join("\n").length + 1 + next.length + suffix.length > DESCRIPTION_LIMIT) {
         break;
       }
       kept.push(line);
     }
     omitted = lines.length - kept.length;
-    body = `${kept.join("\n")}\n…and ${omitted} more`;
+    body = `${kept.join("\n")}\n…en nog ${omitted}`;
   }
 
   return `${header.join("\n")}\n${body}`;
@@ -112,22 +117,22 @@ export function buildLibraryPayload(input: {
     })),
   });
 
-  const embed = new EmbedBuilder()
-    .setColor(LIBRARY_EMBED_COLOR)
-    .setTitle(`📚 Library — ${formatLibraryDayLabel(input.dayKey)}`)
-    .setDescription(description)
-    .setFooter({ text: `Times are in ${input.timezone}` });
+  const embed = brandEmbed({
+    title: `📚 Bibliotheek — ${formatLibraryDayLabel(input.dayKey)}`,
+    description,
+    footer: "Bibliotheek",
+  });
 
   const components = [
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId(LIBRARY_PLAN_BUTTON_ID)
         .setStyle(ButtonStyle.Primary)
-        .setLabel("📚 Plan my visit"),
+        .setLabel("📚 Plan mijn bezoek"),
       new ButtonBuilder()
         .setCustomId(LIBRARY_CLEAR_BUTTON_ID)
         .setStyle(ButtonStyle.Secondary)
-        .setLabel("🗑️ Clear my time")
+        .setLabel("🗑️ Wis mijn bezoek")
     ),
   ];
 
@@ -135,10 +140,11 @@ export function buildLibraryPayload(input: {
 }
 
 export function buildDisabledLibraryPayload(): LibraryMessagePayload {
-  const embed = new EmbedBuilder()
-    .setColor(LIBRARY_EMBED_COLOR)
-    .setTitle("📚 Library")
-    .setDescription("Library scheduling is disabled.");
+  const embed = brandEmbed({
+    title: "📚 Bibliotheek",
+    description: "De bibliotheekplanning staat uit.",
+    footer: "Bibliotheek",
+  });
   return { embeds: [embed], components: [] };
 }
 
@@ -168,19 +174,19 @@ export function buildVisitModal(): ModalBuilder {
 
   return new ModalBuilder()
     .setCustomId(LIBRARY_VISIT_MODAL_ID)
-    .setTitle("Plan library visit")
+    .setTitle("Bibliotheekbezoek plannen")
     .addLabelComponents(
       new LabelBuilder()
-        .setLabel("Start hour")
-        .setStringSelectMenuComponent(select(LIBRARY_START_HOUR_FIELD, "Hour", hours)),
+        .setLabel("Startuur")
+        .setStringSelectMenuComponent(select(LIBRARY_START_HOUR_FIELD, "Uur", hours)),
       new LabelBuilder()
-        .setLabel("Start minute")
-        .setStringSelectMenuComponent(select(LIBRARY_START_MINUTE_FIELD, "Minute", minutes)),
+        .setLabel("Startminuut")
+        .setStringSelectMenuComponent(select(LIBRARY_START_MINUTE_FIELD, "Minuut", minutes)),
       new LabelBuilder()
-        .setLabel("End hour")
-        .setStringSelectMenuComponent(select(LIBRARY_END_HOUR_FIELD, "Hour", hours)),
+        .setLabel("Einduur")
+        .setStringSelectMenuComponent(select(LIBRARY_END_HOUR_FIELD, "Uur", hours)),
       new LabelBuilder()
-        .setLabel("End minute")
-        .setStringSelectMenuComponent(select(LIBRARY_END_MINUTE_FIELD, "Minute", minutes))
+        .setLabel("Eindminuut")
+        .setStringSelectMenuComponent(select(LIBRARY_END_MINUTE_FIELD, "Minuut", minutes))
     );
 }

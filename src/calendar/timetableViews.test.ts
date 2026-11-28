@@ -12,7 +12,7 @@ describe("timetable dashboard links", () => {
     const timetable = makeTimetable([makeEvent()]);
     const view = assembleTimetableView(timetable, "2026-08-17", Buffer.from("png"));
     const buttons = view.components.flatMap((row) => row.components);
-    const full = buttons.find((button) => "label" in button && button.label === "Volledig Rooster");
+    const full = buttons.find((button) => "label" in button && button.label === "Volledig rooster");
     const settings = buttons.find((button) => "label" in button && button.label === "Instellingen");
 
     assert.equal(full?.style, ButtonStyle.Link);
