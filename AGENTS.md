@@ -101,12 +101,9 @@ npm run docker:prod
 - After relevant code changes, prefer `npm run build` and `npm test`
 - Report failures explicitly; do not hide them
 
-### Known F1 timezone test issue
+### F1 timestamps
 
-`src/f1/embeds.test.ts` has a known **environment-dependent** failure around timezone abbreviation formatting (`formatF1DateTime` / `zzz`). Wall-clock conversion can succeed while the abbreviation reflects the process host timezone.
-
-- Do **not** silently change production formatting, host timezone, or test expectations merely to make the suite green
-- Address it only as an intentional investigation or fix
+F1 times use Discord timestamps rendered in each reader’s own timezone; the former timezone abbreviation issue is gone.
 
 ## Architecture
 
@@ -342,10 +339,9 @@ Do not embed LAN IPs, usernames, absolute server paths, credential-copy instruct
 - Do not modify the Active checkout from Worker tasks
 - Do not assume unfinished Cursor sessions automatically transfer between machines
 
-### Known test issue
+### F1 timestamps
 
-- Do not silently “fix” the known F1 timezone failure merely to make tests green
-- Investigate intentionally; distinguish environment behavior from application regressions
+- The former timezone abbreviation issue is gone: Discord renders F1 timestamps in each reader’s own timezone.
 
 ### Deployment Cursor rules
 
