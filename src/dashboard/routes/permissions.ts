@@ -18,7 +18,7 @@ import {
   resolveInspectableChannel,
 } from "../../permissions/snapshot.js";
 
-export const GUILD_UNAVAILABLE_ERROR = "Server is unavailable";
+export const GUILD_UNAVAILABLE_ERROR = "De server is niet beschikbaar.";
 
 const SNOWFLAKE = /^\d{17,20}$/;
 
@@ -73,7 +73,7 @@ export function createPermissionsRouter(deps: PermissionsApiDeps): Router {
     try {
       const roleId = parseSnowflake(req.params.roleId);
       if (!roleId) {
-        sendJson(res, 400, { error: "Invalid role id" });
+        sendJson(res, 400, { error: "Ongeldige rol-ID." });
         return;
       }
       const guild = configuredGuild(deps);
@@ -84,7 +84,7 @@ export function createPermissionsRouter(deps: PermissionsApiDeps): Router {
       const snapshot = await loadSnapshot(guild);
       const inspection = inspectRole(snapshot, roleId, { overrideLimit: null });
       if (!inspection) {
-        sendJson(res, 404, { error: "Role not found in this server" });
+        sendJson(res, 404, { error: "Rol niet gevonden in deze server." });
         return;
       }
       sendJson(res, 200, toRoleInspectionDto(inspection));
@@ -98,7 +98,7 @@ export function createPermissionsRouter(deps: PermissionsApiDeps): Router {
     try {
       const channelId = parseSnowflake(req.params.channelId);
       if (!channelId) {
-        sendJson(res, 400, { error: "Invalid channel id" });
+        sendJson(res, 400, { error: "Ongeldige kanaal-ID." });
         return;
       }
       const guild = configuredGuild(deps);
@@ -108,14 +108,14 @@ export function createPermissionsRouter(deps: PermissionsApiDeps): Router {
       }
       const resolved = await resolveInspectableChannel(guild, channelId);
       if (!resolved.ok) {
-        const status = resolved.message.includes("could not find") ? 404 : 400;
+        const status = resolved.reason === "not_found" ? 404 : 400;
         sendJson(res, status, { error: resolved.message });
         return;
       }
       const snapshot = await loadSnapshot(guild);
       const inspection = inspectChannel(snapshot, resolved.channel.id);
       if (!inspection) {
-        sendJson(res, 404, { error: "Channel not found in this server" });
+        sendJson(res, 404, { error: "Kanaal niet gevonden in deze server." });
         return;
       }
       const bot = botEffectiveOn(resolved.channel, guild);
@@ -133,11 +133,11 @@ export function createPermissionsRouter(deps: PermissionsApiDeps): Router {
       const userId = parseSnowflake(req.params.userId);
       const channelId = parseSnowflake(typeof req.query.channelId === "string" ? req.query.channelId : "");
       if (!userId) {
-        sendJson(res, 400, { error: "Invalid member id" });
+        sendJson(res, 400, { error: "Ongeldige lid-ID." });
         return;
       }
       if (!channelId) {
-        sendJson(res, 400, { error: "channelId is required" });
+        sendJson(res, 400, { error: "Een kanaal-ID is verplicht." });
         return;
       }
       const guild = configuredGuild(deps);
@@ -147,7 +147,7 @@ export function createPermissionsRouter(deps: PermissionsApiDeps): Router {
       }
       const resolved = await resolveInspectableChannel(guild, channelId);
       if (!resolved.ok) {
-        const status = resolved.message.includes("could not find") ? 404 : 400;
+        const status = resolved.reason === "not_found" ? 404 : 400;
         sendJson(res, status, { error: resolved.message });
         return;
       }
