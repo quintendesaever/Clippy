@@ -1,5 +1,7 @@
 import {
   MessageFlags,
+  time,
+  TimestampStyles,
   type ButtonInteraction,
   type GuildMember,
   type ModalSubmitInteraction,
@@ -8,7 +10,6 @@ import { getGuildTimezone } from "../stats/helpers.js";
 import { getLibrarySettings, isLibraryScheduleActive } from "./settings.js";
 import { reconcileLibraryPanelLocked, withGuildLibraryLock } from "./panel.js";
 import {
-  formatMinutesAsHhmm,
   localDayKey,
   validateVisitHhmm,
   visitTimeErrorMessage,
@@ -38,7 +39,7 @@ export async function handleLibraryButton(interaction: ButtonInteraction): Promi
   if (interaction.customId === LIBRARY_PLAN_BUTTON_ID) {
     if (!interaction.guildId) {
       await interaction.reply({
-        content: "This button can only be used in a server.",
+        content: "Deze knop werkt alleen in een server.",
         flags: MessageFlags.Ephemeral,
       });
       return true;
@@ -46,7 +47,7 @@ export async function handleLibraryButton(interaction: ButtonInteraction): Promi
     const settings = await getLibrarySettings(interaction.guildId);
     if (!isLibraryScheduleActive(settings)) {
       await interaction.reply({
-        content: "Library scheduling is not enabled.",
+        content: "De bibliotheekplanning staat uit.",
         flags: MessageFlags.Ephemeral,
       });
       return true;
@@ -57,7 +58,7 @@ export async function handleLibraryButton(interaction: ButtonInteraction): Promi
 
   if (!interaction.guildId) {
     await interaction.reply({
-      content: "This button can only be used in a server.",
+      content: "Deze knop werkt alleen in een server.",
       flags: MessageFlags.Ephemeral,
     });
     return true;
@@ -70,7 +71,7 @@ export async function handleLibraryButton(interaction: ButtonInteraction): Promi
     await withGuildLibraryLock(guildId, async () => {
       const settings = await getLibrarySettings(guildId);
       if (!isLibraryScheduleActive(settings)) {
-        await interaction.editReply("Library scheduling is not enabled.");
+        await interaction.editReply("De bibliotheekplanning staat uit.");
         return;
       }
       const timezone = await getGuildTimezone(guildId);
@@ -81,15 +82,15 @@ export async function handleLibraryButton(interaction: ButtonInteraction): Promi
         dayKey,
       });
       if (!cleared) {
-        await interaction.editReply("Could not clear your visit right now.");
+        await interaction.editReply("Je bezoek kon niet gewist worden. Probeer het later opnieuw.");
         return;
       }
       await reconcileLibraryPanelLocked(interaction.client, guildId);
-      await interaction.editReply("Your visit for today was cleared.");
+      await interaction.editReply("Je bezoek voor vandaag is gewist.");
     });
   } catch (err) {
     console.warn("library: clear visit failed", err instanceof Error ? err.message : err);
-    await interaction.editReply("Could not clear your visit right now.").catch(() => undefined);
+    await interaction.editReply("Je bezoek kon niet gewist worden. Probeer het later opnieuw.").catch(() => undefined);
   }
 
   return true;
@@ -101,7 +102,7 @@ export async function handleLibraryModal(interaction: ModalSubmitInteraction): P
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   if (!interaction.guildId) {
-    await interaction.editReply("This form can only be used in a server.");
+    await interaction.editReply("Dit formulier werkt alleen in een server.");
     return true;
   }
 
@@ -115,7 +116,7 @@ export async function handleLibraryModal(interaction: ModalSubmitInteraction): P
     await withGuildLibraryLock(guildId, async () => {
       const settings = await getLibrarySettings(guildId);
       if (!isLibraryScheduleActive(settings)) {
-        await interaction.editReply("Library scheduling is not enabled.");
+        await interaction.editReply("De bibliotheekplanning staat uit.");
         return;
       }
 
@@ -147,18 +148,18 @@ export async function handleLibraryModal(interaction: ModalSubmitInteraction): P
         profile: memberProfile(member, interaction.user),
       });
       if (!saved) {
-        await interaction.editReply("Could not save your visit right now.");
+        await interaction.editReply("Je bezoek kon niet opgeslagen worden. Probeer het later opnieuw.");
         return;
       }
 
       await reconcileLibraryPanelLocked(interaction.client, guildId);
       await interaction.editReply(
-        `Your visit is planned for ${formatMinutesAsHhmm(parsed.startMinutes)}–${formatMinutesAsHhmm(parsed.endMinutes)}.`
+        `Je bezoek is gepland voor ${time(startAt, TimestampStyles.ShortTime)}–${time(endAt, TimestampStyles.ShortTime)}.`
       );
     });
   } catch (err) {
     console.warn("library: visit submit failed", err instanceof Error ? err.message : err);
-    await interaction.editReply("Could not save your visit right now.").catch(() => undefined);
+    await interaction.editReply("Je bezoek kon niet opgeslagen worden. Probeer het later opnieuw.").catch(() => undefined);
   }
 
   return true;
