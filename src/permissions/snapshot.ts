@@ -33,7 +33,7 @@ export const THREAD_CHANNEL_TYPES = [
 ] as const;
 
 const UNSUPPORTED_CHANNEL_REPLY =
-  "This inspector supports server text, announcement, and category channels. Threads are resolved to their parent.";
+  "Deze inspectie ondersteunt tekstkanalen, aankondigingskanalen en categorieën. Threads worden via hun bovenliggende kanaal bekeken.";
 
 export const MAX_CHANNEL_ROLE_MATRIX = 24;
 
@@ -45,7 +45,7 @@ export type MemberCatalogEntry = {
 
 export type InspectableChannelResult =
   | { ok: true; channel: GuildChannel | CategoryChannel }
-  | { ok: false; message: string };
+  | { ok: false; reason: "not_found" | "unsupported"; message: string };
 
 function channelKind(type: ChannelType): ChannelKind | null {
   if (type === ChannelType.GuildText) return "text";
@@ -186,30 +186,32 @@ export async function resolveInspectableChannel(
 ): Promise<InspectableChannelResult> {
   const resolved = await resolveGuildChannel(guild, channelId);
   if (!resolved) {
-    return { ok: false, message: "I could not find that channel in this server." };
+    return { ok: false, reason: "not_found", message: "Ik kan dat kanaal niet vinden in deze server." };
   }
   if (isThreadType(resolved.type)) {
     const parentId = threadParentId(resolved);
     if (!parentId) {
       return {
         ok: false,
-        message: "This thread has no parent channel with permission overwrites.",
+        reason: "unsupported",
+        message: "Deze thread heeft geen bovenliggend kanaal met permissie-overschrijvingen.",
       };
     }
     const parent = await resolveGuildChannel(guild, parentId);
     if (!parent) {
       return {
         ok: false,
-        message: "This thread's parent channel is not available to inspect.",
+        reason: "unsupported",
+        message: "Het bovenliggende kanaal van deze thread is niet beschikbaar voor inspectie.",
       };
     }
     if (!channelKind(parent.type) || !("permissionOverwrites" in parent)) {
-      return { ok: false, message: UNSUPPORTED_CHANNEL_REPLY };
+      return { ok: false, reason: "unsupported", message: UNSUPPORTED_CHANNEL_REPLY };
     }
     return { ok: true, channel: parent as GuildChannel | CategoryChannel };
   }
   if (!channelKind(resolved.type) || !("permissionOverwrites" in resolved)) {
-    return { ok: false, message: UNSUPPORTED_CHANNEL_REPLY };
+    return { ok: false, reason: "unsupported", message: UNSUPPORTED_CHANNEL_REPLY };
   }
   return { ok: true, channel: resolved as GuildChannel | CategoryChannel };
 }
@@ -235,7 +237,7 @@ export async function inspectGuildMember(
     try {
       member = await guild.members.fetch(userId);
     } catch {
-      return { error: "That user is not a member of this server, or I could not fetch them." };
+      return { error: "Die gebruiker is geen lid van deze server, of ik kon het lid niet ophalen." };
     }
   }
 

@@ -40,7 +40,7 @@ async function replyEmbeds(
   try {
     assertEmbedsWithinDiscordLimits(embeds);
   } catch {
-    await interaction.editReply("The permission report was too large to send. Try a more specific inspector.");
+    await interaction.editReply("Het permissierapport is te groot om te versturen. Kies een specifiekere inspectie.");
     return;
   }
   await interaction.editReply({ embeds });
@@ -49,28 +49,28 @@ async function replyEmbeds(
 const permissionsCommand: Command = {
   data: new SlashCommandBuilder()
     .setName("permissions")
-    .setDescription("Inspect this server's Discord permissions (read-only).")
+    .setDescription("Bekijk de Discord-permissies van deze server (alleen lezen).")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false)
     .addSubcommand((sub) =>
-      sub.setName("audit").setDescription("Audit this server for unexpected permission grants.")
+      sub.setName("audit").setDescription("Controleer deze server op onverwachte permissies.")
     )
     .addSubcommand((sub) =>
       sub
         .setName("role")
-        .setDescription("Show relevant permissions configured for a role.")
+        .setDescription("Bekijk de relevante permissies van een rol.")
         .addRoleOption((opt) =>
-          opt.setName("role").setDescription("Role to inspect").setRequired(true)
+          opt.setName("role").setDescription("Rol om te inspecteren").setRequired(true)
         )
     )
     .addSubcommand((sub) =>
       sub
         .setName("channel")
-        .setDescription("Show permission overwrites for a channel or category.")
+        .setDescription("Bekijk permissie-overschrijvingen van een kanaal of categorie.")
         .addChannelOption((opt) =>
           opt
             .setName("channel")
-            .setDescription("Text, announcement, or category channel")
+            .setDescription("Tekstkanaal, aankondigingskanaal of categorie")
             .addChannelTypes(...CHANNEL_OPTION_TYPES)
             .setRequired(true)
         )
@@ -78,14 +78,14 @@ const permissionsCommand: Command = {
     .addSubcommand((sub) =>
       sub
         .setName("user")
-        .setDescription("Show a member's effective permissions in a channel.")
+        .setDescription("Bekijk de effectieve permissies van een lid in een kanaal.")
         .addUserOption((opt) =>
-          opt.setName("user").setDescription("Server member to inspect").setRequired(true)
+          opt.setName("user").setDescription("Serverlid om te inspecteren").setRequired(true)
         )
         .addChannelOption((opt) =>
           opt
             .setName("channel")
-            .setDescription("Channel to inspect (defaults to the current channel)")
+            .setDescription("Kanaal om te inspecteren (standaard het huidige kanaal)")
             .addChannelTypes(...CHANNEL_OPTION_TYPES)
             .setRequired(false)
         )
@@ -100,7 +100,7 @@ const permissionsCommand: Command = {
     const member = await resolveGuildMember(interaction);
     const userPerms = member?.permissions ?? interaction.memberPermissions;
     if (!hasRequiredPermissions(userPerms, [PermissionFlagsBits.ManageGuild])) {
-      await replyEphemeral(interaction, missingUserPermissionMessage("Manage Server"));
+      await replyEphemeral(interaction, missingUserPermissionMessage("Server beheren"));
       return;
     }
 
@@ -122,7 +122,7 @@ const permissionsCommand: Command = {
         const snapshot = await buildGuildSnapshot(guild);
         const inspection = inspectRole(snapshot, role.id);
         if (!inspection) {
-          await interaction.editReply("I could not inspect that role in this server.");
+          await interaction.editReply("Ik kan die rol niet inspecteren in deze server.");
           return;
         }
         await replyEmbeds(interaction, formatRoleEmbeds(inspection));
@@ -139,7 +139,7 @@ const permissionsCommand: Command = {
         const snapshot = await buildGuildSnapshot(guild);
         const inspection = inspectChannel(snapshot, resolved.channel.id);
         if (!inspection) {
-          await interaction.editReply("I could not inspect that channel in this server.");
+          await interaction.editReply("Ik kan dat kanaal niet inspecteren in deze server.");
           return;
         }
         const bot = botEffectiveOn(resolved.channel, guild);
@@ -155,7 +155,7 @@ const permissionsCommand: Command = {
         const selected = interaction.options.getChannel("channel");
         const channelId = selected?.id ?? interaction.channelId;
         if (!channelId) {
-          await interaction.editReply("I could not determine which channel to inspect.");
+          await interaction.editReply("Ik kan niet bepalen welk kanaal ik moet inspecteren.");
           return;
         }
         const resolved = await resolveInspectableChannel(guild, channelId);
@@ -172,10 +172,10 @@ const permissionsCommand: Command = {
         return;
       }
 
-      await interaction.editReply("Unknown permissions subcommand.");
+      await interaction.editReply("Onbekend permissiesubcommando.");
     } catch (err) {
       const mapped = formatDiscordApiError(err);
-      await interaction.editReply(mapped ?? "Could not inspect permissions. Try again later.");
+      await interaction.editReply(mapped ?? "Ik kon de permissies niet inspecteren. Probeer het later opnieuw.");
     }
   },
 };

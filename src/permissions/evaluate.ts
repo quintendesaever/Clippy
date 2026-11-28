@@ -42,7 +42,7 @@ function roleLabel(role: RoleSnapshot, guildId: string): string {
 }
 
 function channelLabel(channel: ChannelSnapshot): string {
-  return channel.kind === "category" ? `#${channel.name} (category)` : `#${channel.name}`;
+  return channel.kind === "category" ? `#${channel.name} (categorie)` : `#${channel.name}`;
 }
 
 function serializeRoleOverwriteMap(channel: ChannelSnapshot): string {
@@ -75,7 +75,7 @@ function combinedEveryoneDeny(channel: ChannelSnapshot, parent: ChannelSnapshot 
 function capList(names: string[], max = 8): string {
   if (names.length <= max) return names.join(", ");
   const shown = names.slice(0, max);
-  return `${shown.join(", ")}, …and ${names.length - max} more`;
+  return `${shown.join(", ")}, …en nog ${names.length - max}`;
 }
 
 function push(findings: Finding[], finding: Finding): void {
@@ -97,16 +97,16 @@ export function evaluateAudit(
       push(findings, {
         severity: "fail",
         code: "everyone_high_risk_base",
-        title: "@everyone has high-risk base permissions",
-        detail: `${roleLabel(everyone, guild.id)} explicitly has ${formatBitList(granted)}.`,
+        title: "@everyone heeft risicovolle basispermissies",
+        detail: `${roleLabel(everyone, guild.id)} heeft expliciet ${formatBitList(granted)}.`,
         target: everyone.id,
       });
     } else {
       push(findings, {
         severity: "ok",
         code: "everyone_base_clean",
-        title: "@everyone has no high-risk base permissions",
-        detail: "None of the high-risk bits are explicitly granted to @everyone.",
+        title: "@everyone heeft geen risicovolle basispermissies",
+        detail: "Geen risicovolle permissies zijn expliciet toegekend aan @everyone.",
         target: everyone.id,
       });
     }
@@ -118,13 +118,13 @@ export function evaluateAudit(
     if (!overwrite) continue;
     const granted = listedBits(overwrite.allow, HIGH_RISK_PERMISSIONS);
     if (granted.length === 0) continue;
-    everyoneOverwriteFails.push(`${channelLabel(channel)} allows ${formatBitList(granted)}`);
+    everyoneOverwriteFails.push(`${channelLabel(channel)} staat ${formatBitList(granted)} toe`);
   }
   if (everyoneOverwriteFails.length > 0) {
     push(findings, {
       severity: "fail",
       code: "everyone_high_risk_overwrite",
-      title: "@everyone is allowed high-risk permissions in a channel",
+      title: "@everyone krijgt risicovolle permissies in een kanaal",
       detail: everyoneOverwriteFails.join("; ") + ".",
     });
   }
@@ -136,8 +136,8 @@ export function evaluateAudit(
     push(findings, {
       severity: "fail",
       code: "human_elevated",
-      title: "Unmanaged role has high-risk permissions",
-      detail: `${roleLabel(role, guild.id)} explicitly has ${formatBitList(granted)}.`,
+      title: "Niet-beheerde rol heeft risicovolle permissies",
+      detail: `${roleLabel(role, guild.id)} heeft expliciet ${formatBitList(granted)}.`,
       target: role.id,
     });
   }
@@ -151,7 +151,7 @@ export function evaluateAudit(
       const granted = listedBits(overwrite.allow, HIGH_RISK_PERMISSIONS);
       if (granted.length === 0) continue;
       humanOverwriteFails.push(
-        `${roleLabel(role, guild.id)} is allowed ${formatBitList(granted)} in ${channelLabel(channel)}`
+        `${roleLabel(role, guild.id)} krijgt ${formatBitList(granted)} in ${channelLabel(channel)}`
       );
     }
   }
@@ -159,7 +159,7 @@ export function evaluateAudit(
     push(findings, {
       severity: "fail",
       code: "human_elevated_overwrite",
-      title: "Unmanaged role is allowed high-risk channel permissions",
+      title: "Niet-beheerde rol krijgt risicovolle kanaalpermissies",
       detail: capList(humanOverwriteFails, 6) + ".",
     });
   }
@@ -169,7 +169,7 @@ export function evaluateAudit(
   for (const roleId of policy.pinExpectedRoleIds) {
     const role = roles.get(roleId);
     if (!role) {
-      pinMissing.push(`expected role \`${roleId}\` is missing`);
+      pinMissing.push(`verwachte rol \`${roleId}\` ontbreekt`);
       continue;
     }
     if (hasExplicit(role.permissions, PermissionFlagsBits.PinMessages)) {
@@ -182,15 +182,15 @@ export function evaluateAudit(
     push(findings, {
       severity: "fail",
       code: "pin_missing",
-      title: "Expected Pin Messages grant is missing",
+      title: "Verwachte permissie Berichten vastzetten ontbreekt",
       detail: pinMissing.join("; ") + ".",
     });
   } else if (pinPresent.length > 0) {
     push(findings, {
       severity: "ok",
       code: "pin_present",
-      title: "Expected Pin Messages grants are present",
-      detail: `${pinPresent.join(", ")} ${pinPresent.length === 1 ? "has" : "have"} Pin Messages.`,
+      title: "Verwachte permissies Berichten vastzetten zijn aanwezig",
+      detail: `${pinPresent.join(", ")} heeft de permissie Berichten vastzetten.`,
     });
   }
 
@@ -201,8 +201,8 @@ export function evaluateAudit(
     push(findings, {
       severity: "warn",
       code: "managed_elevated",
-      title: "Managed integration role has elevated permissions",
-      detail: `${roleLabel(role, guild.id)} is managed and explicitly has ${formatBitList(granted)}. Review is informational, not a human-role failure.`,
+      title: "Beheerde integratierol heeft verhoogde permissies",
+      detail: `${roleLabel(role, guild.id)} is beheerd en heeft expliciet ${formatBitList(granted)}. Deze melding is informatief en geen fout voor een menselijke rol.`,
       target: role.id,
     });
   }
@@ -214,7 +214,7 @@ export function evaluateAudit(
       const granted = listedBits(overwrite.allow, [...HIGH_RISK_PERMISSIONS, PermissionFlagsBits.ViewChannel]);
       if (granted.length === 0) continue;
       memberOverwrites.push(
-        `member \`${overwrite.id}\` is allowed ${formatBitList(granted)} in ${channelLabel(channel)}`
+        `lid \`${overwrite.id}\` krijgt ${formatBitList(granted)} in ${channelLabel(channel)}`
       );
     }
   }
@@ -222,7 +222,7 @@ export function evaluateAudit(
     push(findings, {
       severity: "warn",
       code: "member_overwrite",
-      title: "Member-specific overwrite grants unexpected access",
+      title: "Lidspecifieke overschrijving geeft onverwachte toegang",
       detail: capList(memberOverwrites, 6) + ".",
     });
   }
@@ -244,8 +244,8 @@ export function evaluateAudit(
     push(findings, {
       severity: "warn",
       code: "unsynced_child",
-      title: "Child channel is not permission-synced with its category",
-      detail: `${unsynced.length} channel(s): ${capList(unsynced)}.`,
+      title: "Kanaal is niet gesynchroniseerd met de permissies van de categorie",
+      detail: `${unsynced.length} kanaal of kanalen: ${capList(unsynced)}.`,
     });
   } else {
     const childCount = guild.channels.filter((channel) => channel.parentId).length;
@@ -253,8 +253,8 @@ export function evaluateAudit(
       push(findings, {
         severity: "ok",
         code: "children_synced",
-        title: "Child channels match their category overwrites",
-        detail: `${childCount} child channel(s) are permission-synced or share the category's relevant role overwrites.`,
+        title: "Kanalen komen overeen met de overschrijvingen van hun categorie",
+        detail: `${childCount} kanalen zijn gesynchroniseerd of delen de relevante roloverschrijvingen van de categorie.`,
       });
     }
   }
@@ -272,7 +272,7 @@ export function evaluateAudit(
     if (siblings.length < 2) continue;
     const maps = new Set(siblings.map(serializeRoleOverwriteMap));
     const parent = channels.get(parentId);
-    const parentName = parent ? channelLabel(parent) : `category ${parentId}`;
+    const parentName = parent ? channelLabel(parent) : `categorie ${parentId}`;
     if (maps.size === 1) {
       consistentParents.push(parentName);
     } else {
@@ -285,15 +285,15 @@ export function evaluateAudit(
     push(findings, {
       severity: "warn",
       code: "sibling_divergence",
-      title: "Sibling channels have different relevant role overwrites",
+      title: "Kanalen in dezelfde categorie hebben verschillende relevante roloverschrijvingen",
       detail: divergentParents.join("; ") + ".",
     });
   } else if (consistentParents.length > 0) {
     push(findings, {
       severity: "ok",
       code: "siblings_consistent",
-      title: "Sibling channel overwrite maps are consistent",
-      detail: `Relevant role overwrites match under ${capList(consistentParents)}.`,
+      title: "Kanaaloverschrijvingen in dezelfde categorie komen overeen",
+      detail: `Relevante roloverschrijvingen komen overeen onder ${capList(consistentParents)}.`,
     });
   }
 
@@ -314,14 +314,14 @@ export function evaluateAudit(
     );
     if (sets.size <= 1) continue;
     duplicateDiffs.push(
-      `${group.map((role) => `${roleLabel(role, guild.id)} (\`${role.id}\`)`).join(" vs ")} (normalized “${name}”)`
+      `${group.map((role) => `${roleLabel(role, guild.id)} (\`${role.id}\`)`).join(" tegenover ")} (genormaliseerd “${name}”)`
     );
   }
   if (duplicateDiffs.length > 0) {
     push(findings, {
       severity: "warn",
       code: "duplicate_role_name",
-      title: "Duplicate role names have different relevant permissions",
+      title: "Dubbele rolnamen hebben verschillende relevante permissies",
       detail: duplicateDiffs.join("; ") + ".",
     });
   }
@@ -349,7 +349,7 @@ export function evaluateAudit(
         if (namesSuggestCourseAccess(role.name, channel.name, categoryName)) continue;
       }
       denyUndone.push(
-        `${roleLabel(role, guild.id)} is allowed ${formatBitList(undone)} in ${channelLabel(channel)}`
+        `${roleLabel(role, guild.id)} krijgt ${formatBitList(undone)} in ${channelLabel(channel)}`
       );
     }
   }
@@ -357,7 +357,7 @@ export function evaluateAudit(
     push(findings, {
       severity: "warn",
       code: "deny_undone",
-      title: "A role allow undoes an @everyone deny",
+      title: "Een roltoestemming heft een weigering voor @everyone op",
       detail: capList(denyUndone, 8) + ".",
     });
   }
@@ -366,9 +366,9 @@ export function evaluateAudit(
     push(findings, {
       severity: "warn",
       code: "bot_member_unresolved",
-      title: "Clippy could not resolve its own member",
+      title: "Clippy kon zijn eigen lid niet ophalen",
       detail:
-        "Inspection of roles and overwrites still works, but hierarchy/manageability notes are incomplete.",
+        "Inspectie van rollen en overschrijvingen werkt nog, maar notities over hiërarchie en beheerbaarheid zijn onvolledig.",
     });
   } else if (guild.bot.highestRolePosition != null) {
     const above = guild.roles.filter((role) => {
@@ -381,8 +381,8 @@ export function evaluateAudit(
       push(findings, {
         severity: "warn",
         code: "bot_hierarchy",
-        title: "Some roles are above or equal to Clippy in the hierarchy",
-        detail: `${above.length} role(s) cannot be managed in a future fix even though they can be inspected: ${capList(
+        title: "Sommige rollen staan boven of gelijk aan Clippy in de hiërarchie",
+        detail: `${above.length} rollen kunnen bij een toekomstige wijziging niet worden beheerd, maar wel geïnspecteerd: ${capList(
           above.map((role) => roleLabel(role, guild.id))
         )}.`,
       });
@@ -391,14 +391,14 @@ export function evaluateAudit(
 
   if (guild.rolesFetchIncomplete || guild.channelsFetchIncomplete) {
     const parts = [
-      guild.rolesFetchIncomplete ? "roles" : null,
-      guild.channelsFetchIncomplete ? "channels" : null,
+      guild.rolesFetchIncomplete ? "rollen" : null,
+      guild.channelsFetchIncomplete ? "kanalen" : null,
     ].filter(Boolean);
     push(findings, {
       severity: "warn",
       code: "incomplete_fetch",
-      title: "Report may be incomplete",
-      detail: `Discord fetch failed for ${parts.join(" and ")}; used cached data where available.`,
+      title: "Rapport is mogelijk onvolledig",
+      detail: `Ophalen via Discord is mislukt voor ${parts.join(" en ")}; waar mogelijk zijn gegevens uit de cache gebruikt.`,
     });
   }
 
@@ -406,8 +406,8 @@ export function evaluateAudit(
     push(findings, {
       severity: "ok",
       code: "inspection_ok",
-      title: "Clippy can inspect this server",
-      detail: "Clippy resolved its member and can read roles, channels, and effective permissions.",
+      title: "Clippy kan deze server inspecteren",
+      detail: "Clippy heeft zijn lid opgehaald en kan rollen, kanalen en effectieve permissies lezen.",
     });
   }
 

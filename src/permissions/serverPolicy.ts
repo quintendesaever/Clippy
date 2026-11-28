@@ -63,11 +63,11 @@ export function roleKindLabel(kind: RoleKind): string {
     case "staff":
       return "staff";
     case "managed":
-      return "managed integration/bot";
+      return "beheerd (integratie/bot)";
     case "decorative":
-      return "decorative";
+      return "decoratief";
     default:
-      return "human (unmanaged, non-staff)";
+      return "mens (niet beheerd, geen staff)";
   }
 }
 
@@ -89,7 +89,7 @@ function normalizeForMatch(name: string): string {
 
 /**
  * Course categories typically share a name with the course role that is allowed
- * View Channel. Used only to suppress blanket View Channel undo warnings.
+ * Kanaal bekijken. Alleen gebruikt om algemene waarschuwingen over opgeheven zichtbaarheid te onderdrukken.
  */
 export function namesSuggestCourseAccess(roleName: string, channelName: string, categoryName: string | null): boolean {
   const role = normalizeForMatch(roleName);

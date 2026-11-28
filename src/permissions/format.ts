@@ -1,4 +1,5 @@
-import { EmbedBuilder } from "discord.js";
+import type { EmbedBuilder } from "discord.js";
+import { brandEmbed, STATUS_COLORS } from "../embeds.js";
 import { formatBitList, listedBits, permissionLabel, RELEVANT_PERMISSIONS } from "./flags.js";
 import { roleKindLabel } from "./serverPolicy.js";
 import type {
@@ -9,13 +10,6 @@ import type {
   RoleInspection,
   UserInspection,
 } from "./types.js";
-
-const PERMISSION_COLORS = {
-  fail: 0xef4444,
-  warn: 0xf59e0b,
-  ok: 0x22c55e,
-  info: 0x3b82f6,
-} as const;
 
 export const DISCORD_EMBED_TITLE_LIMIT = 256;
 export const DISCORD_EMBED_DESCRIPTION_LIMIT = 4096;
@@ -32,8 +26,8 @@ const STATUS_MARK: Record<FindingSeverity, string> = {
 
 const STATUS_LABEL: Record<FindingSeverity, string> = {
   fail: "Incorrect",
-  warn: "Check",
-  ok: "Expected",
+  warn: "Controleren",
+  ok: "Verwacht",
 };
 
 function truncateText(text: string, max: number): string {
@@ -65,10 +59,10 @@ function packLines(lines: string[], limit: number): { text: string; used: number
   for (let i = 0; i < lines.length; i++) {
     const next = parts.length === 0 ? lines[i]! : `${parts.join("\n\n")}\n\n${lines[i]}`;
     const remaining = lines.length - i - 1;
-    const suffix = remaining > 0 ? `\n\n…and ${remaining} more` : "";
+    const suffix = remaining > 0 ? `\n\n…en nog ${remaining}` : "";
     if (next.length + suffix.length > limit && parts.length > 0) {
       const omitted = lines.length - i;
-      return { text: `${parts.join("\n\n")}\n\n…and ${omitted} more`, used: parts.length, omitted };
+      return { text: `${parts.join("\n\n")}\n\n…en nog ${omitted}`, used: parts.length, omitted };
     }
     parts.push(lines[i]!);
     used += 1;
@@ -83,17 +77,17 @@ export function formatAuditEmbeds(guildName: string, guildId: string, result: Au
   const okCount = findings.filter((finding) => finding.severity === "ok").length;
 
   const summaryColor =
-    failCount > 0 ? PERMISSION_COLORS.fail : warnCount > 0 ? PERMISSION_COLORS.warn : PERMISSION_COLORS.ok;
+    failCount > 0 ? STATUS_COLORS.error : warnCount > 0 ? STATUS_COLORS.warn : STATUS_COLORS.success;
 
-  const summary = new EmbedBuilder()
-    .setTitle(clipTitle("Permission audit"))
+  const summary = brandEmbed({ footer: "Permissies" })
+    .setTitle(clipTitle("Permissie-audit"))
     .setColor(summaryColor)
     .setDescription(
       clipDescription(
         [
-          `**${failCount}** ❌ Incorrect · **${warnCount}** ⚠️ Check · **${okCount}** ✅ Expected`,
+          `**${failCount}** ❌ Incorrect · **${warnCount}** ⚠️ Controleren · **${okCount}** ✅ Verwacht`,
           `Server: **${guildName}** (\`${guildId}\`)`,
-          "Read-only report. Clippy does not change permissions.",
+          "Alleen-lezen rapport. Clippy wijzigt geen permissies.",
         ].join("\n")
       )
     );
@@ -111,27 +105,27 @@ export function formatAuditEmbeds(guildName: string, guildId: string, result: Au
     const packed = packLines(group.map(findingLine), DISCORD_EMBED_DESCRIPTION_LIMIT);
     omitted += packed.omitted;
     embeds.push(
-      new EmbedBuilder()
+      brandEmbed({ footer: "Permissies" })
         .setTitle(clipTitle(`${STATUS_MARK[severity]} ${STATUS_LABEL[severity]}`))
-        .setColor(PERMISSION_COLORS[severity])
-        .setDescription(clipDescription(packed.text || "None"))
+        .setColor(({ fail: STATUS_COLORS.error, warn: STATUS_COLORS.warn, ok: STATUS_COLORS.success })[severity])
+        .setDescription(clipDescription(packed.text || "geen"))
     );
   }
 
   if (omitted > 0) {
-    summary.addFields({ name: "Omitted", value: clipFieldValue(`…and ${omitted} more`) });
+    summary.addFields({ name: "Weggelaten", value: clipFieldValue(`…en nog ${omitted}`) });
   }
 
   return embeds.slice(0, DISCORD_MAX_EMBEDS);
 }
 
 function highRiskStatus(inspection: RoleInspection): string {
-  if (inspection.highRiskGranted.length === 0) return "✅ no high-risk bits explicitly granted";
+  if (inspection.highRiskGranted.length === 0) return "✅ geen risicovolle permissies expliciet toegekend";
   if (inspection.kind === "staff") {
-    return `✅ staff role with ${formatBitList(inspection.highRiskGranted)}`;
+    return `✅ staffrol met ${formatBitList(inspection.highRiskGranted)}`;
   }
   if (inspection.kind === "managed") {
-    return `⚠️ managed role with ${formatBitList(inspection.highRiskGranted)}`;
+    return `⚠️ beheerde rol met ${formatBitList(inspection.highRiskGranted)}`;
   }
   if (inspection.kind === "everyone" || inspection.kind === "human") {
     return `❌ ${formatBitList(inspection.highRiskGranted)}`;
@@ -143,59 +137,59 @@ export function formatRoleEmbeds(inspection: RoleInspection): EmbedBuilder[] {
   const granted = inspection.explicitPermissions.filter((entry) => entry.granted);
   const permLines =
     granted.length === 0
-      ? "None of the relevant bits are explicitly granted."
+      ? "Geen relevante permissies zijn expliciet toegekend."
       : granted.map((entry) => `• ${permissionLabel(entry.bit)}`).join("\n");
 
   const manageability =
     inspection.manageable == null
-      ? "unknown — Clippy could not resolve its member (inspection still works)"
+      ? "onbekend — Clippy kon zijn lid niet ophalen (inspectie blijft mogelijk)"
       : inspection.manageable
-        ? "yes — Clippy could edit this role in a future write"
-        : "no — hierarchy prevents Clippy from editing this role (inspection still works)";
+        ? "ja — Clippy kan deze rol bij een toekomstige wijziging aanpassen"
+        : "nee — de hiërarchie verhindert dat Clippy deze rol aanpast (inspectie blijft mogelijk)";
 
   const pin = inspection.pinMessages
     ? inspection.pinExpected
-      ? "✅ granted (expected by server policy)"
-      : "✅ granted"
+      ? "✅ toegekend (verwacht volgens serverbeleid)"
+      : "✅ toegekend"
     : inspection.pinExpected
-      ? "❌ missing (expected by server policy)"
-      : "not granted";
+      ? "❌ ontbreekt (verwacht volgens serverbeleid)"
+      : "niet toegekend";
 
-  const embed = new EmbedBuilder()
-    .setTitle(clipTitle(`Role ${inspection.role.name}`))
+  const embed = brandEmbed({ footer: "Permissies" })
+    .setTitle(clipTitle(`Rol ${inspection.role.name}`))
     .setColor(
       inspection.highRiskGranted.length > 0 && (inspection.kind === "human" || inspection.kind === "everyone")
-        ? PERMISSION_COLORS.fail
-        : PERMISSION_COLORS.info
+        ? STATUS_COLORS.error
+        : STATUS_COLORS.info
     )
     .addFields(
       {
-        name: "Identity",
+        name: "Identiteit",
         value: clipFieldValue(
           [
-            `Name: **${inspection.role.name}**`,
+            `Naam: **${inspection.role.name}**`,
             `ID: \`${inspection.role.id}\``,
-            `Managed: ${inspection.role.managed ? "yes" : "no"}`,
-            `Mentionable: ${inspection.role.mentionable ? "yes" : "no"}`,
-            `Hierarchy position: ${inspection.role.position}`,
-            `Classification: ${roleKindLabel(inspection.kind)}`,
+            `Beheerd: ${inspection.role.managed ? "ja" : "nee"}`,
+            `Vermeldbaar: ${inspection.role.mentionable ? "ja" : "nee"}`,
+            `Positie in hiërarchie: ${inspection.role.position}`,
+            `Classificatie: ${roleKindLabel(inspection.kind)}`,
           ].join("\n")
         ),
       },
       {
-        name: "Relevant base permissions (explicit)",
+        name: "Relevante basispermissies (expliciet)",
         value: clipFieldValue(permLines),
       },
       {
-        name: "High-risk status",
+        name: "Risicostatus",
         value: clipFieldValue(highRiskStatus(inspection)),
       },
       {
-        name: "Pin Messages",
+        name: "Berichten vastzetten",
         value: clipFieldValue(pin),
       },
       {
-        name: "Manageability (not inspectability)",
+        name: "Beheerbaarheid (niet inspecteerbaarheid)",
         value: clipFieldValue(manageability),
       }
     );
@@ -204,18 +198,18 @@ export function formatRoleEmbeds(inspection: RoleInspection): EmbedBuilder[] {
     const lines = inspection.channelOverrides.map((entry) => {
       const allow = formatBitList(listedBits(entry.allow, RELEVANT_PERMISSIONS));
       const deny = formatBitList(listedBits(entry.deny, RELEVANT_PERMISSIONS));
-      return `• #${entry.channelName}: allow ${allow}; deny ${deny}`;
+      return `• #${entry.channelName}: toestaan ${allow}; weigeren ${deny}`;
     });
     const omitted =
-      inspection.omittedOverrides > 0 ? `\n…and ${inspection.omittedOverrides} more` : "";
+      inspection.omittedOverrides > 0 ? `\n…en nog ${inspection.omittedOverrides}` : "";
     embed.addFields({
-      name: "Relevant channel overrides",
+      name: "Relevante kanaaloverschrijvingen",
       value: clipFieldValue(`${lines.join("\n")}${omitted}`),
     });
   }
 
   if (inspection.notes.length > 0) {
-    embed.addFields({ name: "Notes", value: clipFieldValue(inspection.notes.join("\n")) });
+    embed.addFields({ name: "Notities", value: clipFieldValue(inspection.notes.join("\n")) });
   }
 
   return [embed];
@@ -224,24 +218,24 @@ export function formatRoleEmbeds(inspection: RoleInspection): EmbedBuilder[] {
 export function formatChannelEmbeds(inspection: ChannelInspection): EmbedBuilder[] {
   const locked =
     inspection.channel.permissionsLocked == null
-      ? "n/a"
+      ? "niet van toepassing"
       : inspection.channel.permissionsLocked
-        ? "yes (synced with category)"
-        : "no (not synced)";
+        ? "ja (gesynchroniseerd met categorie)"
+        : "nee (niet gesynchroniseerd)";
 
   const overwriteLines =
     inspection.overwrites.length === 0
-      ? "No relevant overwrites."
+      ? "Geen relevante overschrijvingen."
       : inspection.overwrites.map((overwrite) => {
           const allow = formatBitList(listedBits(overwrite.allow, RELEVANT_PERMISSIONS));
           const deny = formatBitList(listedBits(overwrite.deny, RELEVANT_PERMISSIONS));
           const tags = [
             overwrite.everyone ? "@everyone" : null,
-            overwrite.member ? "member-specific" : null,
+            overwrite.member ? "lidspecifiek" : null,
           ].filter(Boolean);
           const tagText = tags.length ? ` (${tags.join(", ")})` : "";
-          const label = overwrite.member ? `member \`${overwrite.id}\`` : overwrite.everyone ? "@everyone" : `@${overwrite.name}`;
-          return `• ${label}${tagText}: allow ${allow}; deny ${deny}`;
+          const label = overwrite.member ? `lid \`${overwrite.id}\`` : overwrite.everyone ? "@everyone" : `@${overwrite.name}`;
+          return `• ${label}${tagText}: toestaan ${allow}; weigeren ${deny}`;
         });
 
   const packed = packLines(
@@ -249,25 +243,25 @@ export function formatChannelEmbeds(inspection: ChannelInspection): EmbedBuilder
     DISCORD_EMBED_FIELD_VALUE_LIMIT
   );
 
-  const embed = new EmbedBuilder()
-    .setTitle(clipTitle(`${inspection.channel.kind === "category" ? "Category" : "Channel"} ${inspection.channel.name}`))
-    .setColor(PERMISSION_COLORS.info)
+  const embed = brandEmbed({ footer: "Permissies" })
+    .setTitle(clipTitle(`${inspection.channel.kind === "category" ? "Categorie" : "Kanaal"} ${inspection.channel.name}`))
+    .setColor(STATUS_COLORS.info)
     .addFields(
       {
-        name: "Identity",
+        name: "Identiteit",
         value: clipFieldValue(
           [
-            `Name: **${inspection.channel.name}**`,
+            `Naam: **${inspection.channel.name}**`,
             `ID: \`${inspection.channel.id}\``,
-            `Type: ${inspection.channel.kind}`,
-            `Parent: ${inspection.parentName ? `#${inspection.parentName}` : "none"}`,
-            `permissionsLocked: ${locked}`,
+            `Type: ${{ text: "tekst", announcement: "aankondiging", category: "categorie" }[inspection.channel.kind]}`,
+            `Bovenliggend: ${inspection.parentName ? `#${inspection.parentName}` : "geen"}`,
+            `Gesynchroniseerd: ${locked}`,
           ].join("\n")
         ),
       },
       {
-        name: "Relevant overwrites",
-        value: clipFieldValue(packed.text || "No relevant overwrites."),
+        name: "Relevante overschrijvingen",
+        value: clipFieldValue(packed.text || "Geen relevante overschrijvingen."),
       }
     );
 
@@ -276,29 +270,29 @@ export function formatChannelEmbeds(inspection: ChannelInspection): EmbedBuilder
       (entry) => `${entry.allowed ? "✅" : "❌"} ${permissionLabel(entry.bit)}`
     );
     embed.addFields({
-      name: "Clippy effective permissions",
+      name: "Effectieve permissies van Clippy",
       value: clipFieldValue(lines.join("\n")),
     });
   }
 
   if (inspection.notes.length > 0) {
-    embed.addFields({ name: "Notes", value: clipFieldValue(inspection.notes.join("\n")) });
+    embed.addFields({ name: "Notities", value: clipFieldValue(inspection.notes.join("\n")) });
   }
 
   return [embed];
 }
 
 export function formatUserEmbeds(inspection: UserInspection): EmbedBuilder[] {
-  const color = inspection.computed ? PERMISSION_COLORS.info : PERMISSION_COLORS.warn;
-  const embed = new EmbedBuilder()
-    .setTitle(clipTitle(`User ${inspection.displayName}`))
+  const color = inspection.computed ? STATUS_COLORS.info : STATUS_COLORS.warn;
+  const embed = brandEmbed({ footer: "Permissies" })
+    .setTitle(clipTitle(`Lid ${inspection.displayName}`))
     .setColor(color)
     .addFields({
-      name: "Identity",
+      name: "Identiteit",
       value: clipFieldValue(
         [
-          `Member: **${inspection.displayName}** (<@${inspection.userId}>)`,
-          `Channel: **#${inspection.channelName}** (\`${inspection.channelId}\`)`,
+          `Lid: **${inspection.displayName}** (<@${inspection.userId}>)`,
+          `Kanaal: **#${inspection.channelName}** (\`${inspection.channelId}\`)`,
         ].join("\n")
       ),
     });
@@ -308,33 +302,33 @@ export function formatUserEmbeds(inspection: UserInspection): EmbedBuilder[] {
       (entry) => `${entry.allowed ? "✅" : "❌"} ${permissionLabel(entry.bit)}`
     );
     embed.addFields({
-      name: "Effective permissions in this channel",
-      value: clipFieldValue(lines.join("\n") || "None computed."),
+      name: "Effectieve permissies in dit kanaal",
+      value: clipFieldValue(lines.join("\n") || "Geen berekend."),
     });
   } else {
     embed.addFields({
-      name: "Effective permissions in this channel",
-      value: "Could not compute effective permissions for this member in that channel.",
+      name: "Effectieve permissies in dit kanaal",
+      value: "Ik kon de effectieve permissies van dit lid in dat kanaal niet berekenen.",
     });
   }
 
   const roleLines =
     inspection.roles.length === 0
-      ? "No roles besides @everyone."
+      ? "Geen rollen naast @everyone."
       : inspection.roles.map((role) => `• @${role.name} (\`${role.id}\`)`).join("\n");
   const packedRoles = packLines(roleLines.split("\n"), DISCORD_EMBED_FIELD_VALUE_LIMIT);
-  embed.addFields({ name: "Roles", value: clipFieldValue(packedRoles.text) });
+  embed.addFields({ name: "Rollen", value: clipFieldValue(packedRoles.text) });
 
   const notes = [...inspection.notes];
-  if (inspection.owner) notes.unshift("This member is the server owner (owner short-circuit).");
-  if (inspection.administrator) notes.unshift("Administrator is granted, so Discord treats most channel permissions as allowed.");
+  if (inspection.owner) notes.unshift("Dit lid is de eigenaar van de server (eigenaar heeft voorrang).");
+  if (inspection.administrator) notes.unshift("Beheerder is toegekend, dus Discord staat de meeste kanaalpermissies toe.");
   if (inspection.timedOut) {
     notes.unshift(
-      `This member is timed out${inspection.timeoutUntil ? ` until ${inspection.timeoutUntil}` : ""}. Timeout is separate from channel overwrites.`
+      `Dit lid heeft een time-out${inspection.timeoutUntil ? ` tot ${inspection.timeoutUntil}` : ""}. Een time-out staat los van kanaaloverschrijvingen.`
     );
   }
   if (notes.length > 0) {
-    embed.addFields({ name: "Notes", value: clipFieldValue(notes.join("\n")) });
+    embed.addFields({ name: "Notities", value: clipFieldValue(notes.join("\n")) });
   }
 
   return [embed];
