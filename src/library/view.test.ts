@@ -12,7 +12,7 @@ describe("buildLibraryDescription", () => {
       visits: [],
     });
     assert.match(empty, /Open <t:1789538400:t>–<t:1789588800:t>/);
-    assert.match(empty, /<t:1789538400:t>–<t:1789588800:t>/);
+    assert.doesNotMatch(empty, /`|Europe\/Brussels/);
     assert.match(empty, /Nog geen bezoeken gepland/);
 
     const filled = buildLibraryDescription({
