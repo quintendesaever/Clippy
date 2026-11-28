@@ -27,26 +27,26 @@ const OVERWRITE_COMPARE_PERMISSIONS = [
 ] as const;
 
 const PERMISSION_META: { bit: bigint; key: string; label: string }[] = [
-  { bit: PermissionFlagsBits.Administrator, key: "Administrator", label: "Administrator" },
-  { bit: PermissionFlagsBits.ManageGuild, key: "ManageGuild", label: "Manage Server" },
-  { bit: PermissionFlagsBits.ManageRoles, key: "ManageRoles", label: "Manage Roles" },
-  { bit: PermissionFlagsBits.ManageChannels, key: "ManageChannels", label: "Manage Channels" },
-  { bit: PermissionFlagsBits.ManageMessages, key: "ManageMessages", label: "Manage Messages" },
-  { bit: PermissionFlagsBits.MentionEveryone, key: "MentionEveryone", label: "Mention Everyone" },
-  { bit: PermissionFlagsBits.KickMembers, key: "KickMembers", label: "Kick Members" },
-  { bit: PermissionFlagsBits.BanMembers, key: "BanMembers", label: "Ban Members" },
-  { bit: PermissionFlagsBits.ModerateMembers, key: "ModerateMembers", label: "Timeout Members" },
-  { bit: PermissionFlagsBits.PinMessages, key: "PinMessages", label: "Pin Messages" },
-  { bit: PermissionFlagsBits.ViewChannel, key: "ViewChannel", label: "View Channel" },
-  { bit: PermissionFlagsBits.SendMessages, key: "SendMessages", label: "Send Messages" },
-  { bit: PermissionFlagsBits.ReadMessageHistory, key: "ReadMessageHistory", label: "Read Message History" },
+  { bit: PermissionFlagsBits.Administrator, key: "Administrator", label: "Beheerder" },
+  { bit: PermissionFlagsBits.ManageGuild, key: "ManageGuild", label: "Server beheren" },
+  { bit: PermissionFlagsBits.ManageRoles, key: "ManageRoles", label: "Rollen beheren" },
+  { bit: PermissionFlagsBits.ManageChannels, key: "ManageChannels", label: "Kanalen beheren" },
+  { bit: PermissionFlagsBits.ManageMessages, key: "ManageMessages", label: "Berichten beheren" },
+  { bit: PermissionFlagsBits.MentionEveryone, key: "MentionEveryone", label: "@everyone vermelden" },
+  { bit: PermissionFlagsBits.KickMembers, key: "KickMembers", label: "Leden verwijderen" },
+  { bit: PermissionFlagsBits.BanMembers, key: "BanMembers", label: "Leden verbannen" },
+  { bit: PermissionFlagsBits.ModerateMembers, key: "ModerateMembers", label: "Leden een time-out geven" },
+  { bit: PermissionFlagsBits.PinMessages, key: "PinMessages", label: "Berichten vastzetten" },
+  { bit: PermissionFlagsBits.ViewChannel, key: "ViewChannel", label: "Kanalen bekijken" },
+  { bit: PermissionFlagsBits.SendMessages, key: "SendMessages", label: "Berichten versturen" },
+  { bit: PermissionFlagsBits.ReadMessageHistory, key: "ReadMessageHistory", label: "Berichtgeschiedenis lezen" },
 ];
 
 const LABEL_BY_BIT = new Map(PERMISSION_META.map((entry) => [entry.bit, entry.label]));
 const KEY_BY_BIT = new Map(PERMISSION_META.map((entry) => [entry.bit, entry.key]));
 
 export function permissionLabel(bit: bigint): string {
-  return LABEL_BY_BIT.get(bit) ?? `Unknown (${bit.toString()})`;
+  return LABEL_BY_BIT.get(bit) ?? `Onbekend (${bit.toString()})`;
 }
 
 export function permissionKey(bit: bigint): string {
@@ -70,7 +70,7 @@ export function listedBits(field: bigint, bits: readonly bigint[]): bigint[] {
 }
 
 export function formatBitList(bits: readonly bigint[]): string {
-  if (bits.length === 0) return "none";
+  if (bits.length === 0) return "geen";
   return bits.map((bit) => permissionLabel(bit)).join(", ");
 }
 

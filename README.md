@@ -120,7 +120,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 | `DASHBOARD_URL` | dashboard | `https://dashboard.clippybot.be` in prod |
 | `DASHBOARD_PORT` | optional | Default `3000` |
 | `F1_REMINDER_TEST` | optional | `1` for short F1 reminder poll/timing intervals |
-| `F1_PREDICTION_URL` | optional | Fallback URL for the F1 **Make predictions** button. Prefer Beheer → Bot in the dashboard. If neither is set, the button is omitted. |
+| `F1_PREDICTION_URL` | optional | Fallback URL for the F1 **Voorspellingen invullen** button. Prefer Beheer → Bot in the dashboard. If neither is set, the button is omitted. |
 
 Dashboard analytics stores country/region/city from Cloudflare visitor headers (`CF-IPCountry`, `CF-IPCity`, `CF-Region`) and never keeps raw IPs. Enable **Add visitor location headers** on the `dashboard.clippybot.be` zone for city/region; country works by default. No extra API key is required.
 
@@ -133,7 +133,7 @@ Dashboard analytics stores country/region/city from Cloudflare visitor headers (
 3. 1 hour before the race
 4. Race results after published classification and championship standings are available
 
-Configure channel, role, prediction URL, and guild timezone in the dashboard under **Beheer → Bot**. Displayed F1 times use that guild timezone.
+Configure channel, role, and prediction URL in the dashboard under **Beheer → Bot**. F1 times use Discord timestamps rendered in each reader’s own timezone.
 
 Slash helpers still available in Discord: `/f1-reminder status`, `test-schedule`, and `test-send`. Channel/member sync: `/stats sync-channels` and `/stats sync-members`.
 

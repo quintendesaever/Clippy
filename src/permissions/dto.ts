@@ -233,10 +233,10 @@ function parentOverwrites(guild: GuildSnapshot, parentId: string | null): Resolv
     type: overwrite.type,
     name:
       overwrite.type === "member"
-        ? `member ${overwrite.id}`
+        ? `lid ${overwrite.id}`
         : overwrite.id === guild.id
           ? "@everyone"
-          : (guild.roles.find((role) => role.id === overwrite.id)?.name ?? `unknown ${overwrite.id}`),
+          : (guild.roles.find((role) => role.id === overwrite.id)?.name ?? `onbekend ${overwrite.id}`),
     allow: overwrite.allow,
     deny: overwrite.deny,
     everyone: overwrite.type === "role" && overwrite.id === guild.id,
@@ -402,13 +402,13 @@ export function toChannelInspectionDto(
 
 export function toMemberInspectionDto(inspection: UserInspection): MemberInspectionDto {
   const notes = [...inspection.notes];
-  if (inspection.owner) notes.unshift("This member is the server owner (owner short-circuit).");
+  if (inspection.owner) notes.unshift("Dit lid is de eigenaar van de server (eigenaar heeft voorrang).");
   if (inspection.administrator) {
-    notes.unshift("Administrator is granted, so Discord treats most channel permissions as allowed.");
+    notes.unshift("Beheerder is toegekend, dus Discord staat de meeste kanaalpermissies toe.");
   }
   if (inspection.timedOut) {
     notes.unshift(
-      `This member is timed out${inspection.timeoutUntil ? ` until ${inspection.timeoutUntil}` : ""}. Timeout is separate from channel overwrites.`
+      `Dit lid heeft een time-out${inspection.timeoutUntil ? ` tot ${inspection.timeoutUntil}` : ""}. Een time-out staat los van kanaaloverschrijvingen.`
     );
   }
 

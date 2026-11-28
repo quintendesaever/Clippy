@@ -239,7 +239,7 @@ describe("resolveInspectableChannel", () => {
     assert.equal(text.ok, true);
     const missing = await resolveInspectableChannel(guild, FOREIGN_ID);
     assert.equal(missing.ok, false);
-    if (!missing.ok) assert.match(missing.message, /could not find/i);
+    if (!missing.ok) assert.match(missing.message, /niet vinden/i);
   });
 });
 

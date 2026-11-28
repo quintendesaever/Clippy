@@ -1,5 +1,6 @@
 import {
   DiscordAPIError,
+  MessageFlags,
   RESTJSONErrorCodes,
   type ChatInputCommandInteraction,
   type Client,
@@ -29,6 +30,8 @@ import {
 } from "./timetableWeekCache.js";
 import { timetableWeekCache } from "./timetableWeekCacheLive.js";
 import type { PanelRecord } from "./timetablePanelReconcile.js";
+
+export const NO_TEXT_CHANNEL_ERROR_MESSAGE = "Geen tekstkanaal om het roosterpanel in te plaatsen.";
 
 const guildLocks = new Map<string, Promise<unknown>>();
 
@@ -96,7 +99,7 @@ function asGuildSendableChannel(channel: unknown): SendableChannels {
     typeof channel.isDMBased !== "function" ||
     channel.isDMBased()
   ) {
-    throw new Error("Geen tekstkanaal om het roosterpanel in te plaatsen.");
+    throw new Error(NO_TEXT_CHANNEL_ERROR_MESSAGE);
   }
   return channel as SendableChannels;
 }
@@ -176,14 +179,14 @@ async function editOrRecreatePanelMessage(
 
 export async function handleTimetableCommand(interaction: ChatInputCommandInteraction): Promise<void> {
   if (!interaction.guildId) {
-    await interaction.reply({ content: "Dit commando werkt alleen in een server.", ephemeral: true });
+    await interaction.reply({ content: "Dit commando werkt alleen in een server.", flags: MessageFlags.Ephemeral });
     return;
   }
 
   const guildId = interaction.guildId;
   const existing = await getTimetablePanel(guildId);
   const ephemeral = Boolean(existing);
-  await interaction.deferReply({ ephemeral });
+  await interaction.deferReply({ flags: ephemeral ? MessageFlags.Ephemeral : undefined });
 
   try {
     await withGuildPanelLock(guildId, async () => {
@@ -227,7 +230,7 @@ export async function handleTimetableCommand(interaction: ChatInputCommandIntera
         const label = result.recreated ? "opnieuw aangemaakt" : "bijgewerkt";
         await interaction.followUp({
           content: `Roosterpanel ${label} — [bekijk rooster](${timetablePanelJumpUrl(guildId, result.panel.channelId, result.panel.messageId)})`,
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
         return;
       }
@@ -246,8 +249,11 @@ export async function handleTimetableCommand(interaction: ChatInputCommandIntera
     });
   } catch (err) {
     console.error("[Timetable] command error:", err);
-    const message = err instanceof Error ? err.message : "Kon rooster niet laden";
-    const payload = { content: `Kon rooster niet laden: ${message}`, components: [], files: [], embeds: [] };
+    const content =
+      err instanceof Error && err.message === NO_TEXT_CHANNEL_ERROR_MESSAGE
+        ? NO_TEXT_CHANNEL_ERROR_MESSAGE
+        : "Het rooster kon niet geladen worden. Probeer het later opnieuw.";
+    const payload = { content, components: [], files: [], embeds: [] };
     if (interaction.replied || interaction.deferred) {
       await interaction.editReply(payload).catch(() => undefined);
     }
@@ -411,4 +417,3 @@ export async function applyTimetablePanelTick(
     });
   });
 }
-

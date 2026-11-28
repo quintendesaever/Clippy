@@ -49,7 +49,7 @@ export async function logMemberJoin(client: Client, member: GuildMember): Promis
   return sendAuditEvent(client, {
     guildId: member.guild.id,
     category: "members",
-    title: "Member joined",
+    title: "Lid toegetreden",
     severity: "success",
     actor: memberActor(member),
   });
@@ -62,7 +62,7 @@ export async function logMemberLeave(
   return sendAuditEvent(client, {
     guildId: member.guild.id,
     category: "members",
-    title: "Member left",
+    title: "Lid vertrokken",
     severity: "warn",
     actor: memberActor(member),
   });
@@ -72,7 +72,7 @@ export async function logRoleCreate(client: Client, role: Role): Promise<AuditSe
   return sendAuditEvent(client, {
     guildId: role.guild.id,
     category: "roles",
-    title: "Role created",
+    title: "Rol aangemaakt",
     severity: "info",
     target: `@${role.name} (${role.id})`,
   });
@@ -82,7 +82,7 @@ export async function logRoleDelete(client: Client, role: Role): Promise<AuditSe
   return sendAuditEvent(client, {
     guildId: role.guild.id,
     category: "roles",
-    title: "Role deleted",
+    title: "Rol verwijderd",
     severity: "warn",
     target: `@${role.name} (${role.id})`,
   });
@@ -98,7 +98,7 @@ export async function logRoleUpdate(
   return sendAuditEvent(client, {
     guildId: newRole.guild.id,
     category: "roles",
-    title: "Role updated",
+    title: "Rol bijgewerkt",
     severity: "info",
     target: `@${newRole.name} (${newRole.id})`,
     details: details.join("\n"),
@@ -113,7 +113,7 @@ export async function logChannelCreate(
   return sendAuditEvent(client, {
     guildId: channel.guild.id,
     category: "channels",
-    title: "Channel created",
+    title: "Kanaal aangemaakt",
     severity: "info",
     target: `#${channel.name} (${channel.id})`,
     details: `Type: ${channelTypeLabel(channel.type)}`,
@@ -128,7 +128,7 @@ export async function logChannelDelete(
   return sendAuditEvent(client, {
     guildId: channel.guild.id,
     category: "channels",
-    title: "Channel deleted",
+    title: "Kanaal verwijderd",
     severity: "warn",
     target: `#${channel.name} (${channel.id})`,
     details: `Type: ${channelTypeLabel(channel.type)}`,
@@ -148,7 +148,7 @@ export async function logChannelUpdate(
   return sendAuditEvent(client, {
     guildId: newChannel.guild.id,
     category: "channels",
-    title: "Channel updated",
+    title: "Kanaal bijgewerkt",
     severity: "info",
     target: `#${newChannel.name} (${newChannel.id})`,
     details: details.join("\n"),
@@ -169,7 +169,7 @@ export async function logBotConfigChange(
     {
       guildId: input.guildId,
       category: "bot_config",
-      title: "Bot settings updated",
+      title: "Bot-instellingen bijgewerkt",
       severity: "info",
       actor: input.actor,
       details: input.details,
@@ -210,16 +210,11 @@ export async function logCommandError(
   }
 ): Promise<AuditSendResult | { ok: false; reason: "no_guild" }> {
   if (!input.guildId) return { ok: false, reason: "no_guild" };
-  const raw =
-    input.error instanceof Error
-      ? input.error.message
-      : typeof input.error === "string"
-        ? input.error
-        : "Unknown error";
+  const raw = input.error instanceof Error ? input.error.message : typeof input.error === "string" ? input.error : "Onbekende fout";
   return sendAuditEvent(client, {
     guildId: input.guildId,
     category: "command_errors",
-    title: "Command failed",
+    title: "Commando mislukt",
     severity: "error",
     actor: input.user ? { id: input.user.id, tag: input.user.username } : null,
     target: `/${input.commandName}`,

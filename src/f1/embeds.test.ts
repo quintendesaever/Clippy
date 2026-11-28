@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatF1DateTime } from "./timeFormat.js";
 import { PRODUCTION_F1_TIMING } from "./config.js";
 import { buildReminderPayload, buildResultsPayload } from "./embeds.js";
 import { meetingsFromOpenF1 } from "./schedule.js";
@@ -44,14 +43,14 @@ const meeting = meetingsFromOpenF1([
 ])[0]!;
 
 const schedule = buildStageSchedule(meeting, PRODUCTION_F1_TIMING);
-const tz = "Europe/Brussels";
 
 describe("F1 reminder presentation", () => {
-  it("formats times in the guild timezone rather than raw UTC/GMT+0", () => {
-    const label = formatF1DateTime(meeting.qualifying!.dateStart, tz);
-    assert.match(label, /16:00/);
-    assert.doesNotMatch(label, /GMT\+0/);
-    assert.doesNotMatch(label, /T14:00:00/);
+  it("renders session times as Discord timestamps instead of a host-timezone string", () => {
+    const payload = buildReminderPayload({ stage: "predictions_open", meeting, schedule, roleId: "role-1", predictionUrl: null });
+    const json = payload.embeds[0]!.toJSON();
+    assert.equal(json.fields?.find((field) => field.name === "Deadline voorspellingen")?.value, "<t:1787406300:F> (<t:1787406300:R>)");
+    assert.equal(json.fields?.find((field) => field.name === "Kwalificatie")?.value, "<t:1787407200:F> (<t:1787407200:R>)");
+    assert.equal(json.footer?.text, "Clippy · F1");
   });
 
   it("mentions the role on prediction reminders and leads with deadline/quali/race", () => {
@@ -59,7 +58,6 @@ describe("F1 reminder presentation", () => {
       stage: "predictions_open",
       meeting,
       schedule,
-      timezone: tz,
       roleId: "role-1",
       predictionUrl: "https://example.com/f1-predictions",
       now: new Date("2026-08-19T14:00:00.000Z"),
@@ -67,8 +65,8 @@ describe("F1 reminder presentation", () => {
     assert.match(payload.content, /<@&role-1>/);
     const json = payload.embeds[0]!.toJSON();
     const names = (json.fields ?? []).map((field) => field.name);
-    assert.ok(names[0] === "Prediction deadline");
-    assert.ok(names.includes("Qualifying"));
+    assert.ok(names[0] === "Deadline voorspellingen");
+    assert.ok(names.includes("Kwalificatie"));
     assert.ok(names.includes("Race"));
     assert.ok(names.includes("Sprint"));
     assert.equal(payload.components.length, 1);
@@ -79,13 +77,12 @@ describe("F1 reminder presentation", () => {
       stage: "final_prediction",
       meeting,
       schedule,
-      timezone: tz,
       roleId: "role-1",
       predictionUrl: null,
       now: new Date("2026-08-22T11:00:00.000Z"),
     });
     assert.equal(payload.components.length, 0);
-    assert.match(payload.content, /close soon/);
+    assert.match(payload.content, /sluiten bijna/);
   });
 
   it("says predictions are locked on the race-soon reminder after the deadline", () => {
@@ -93,13 +90,12 @@ describe("F1 reminder presentation", () => {
       stage: "race_soon",
       meeting,
       schedule,
-      timezone: tz,
       roleId: "role-1",
       predictionUrl: "https://example.com/f1-predictions",
       now: new Date("2026-08-23T12:05:00.000Z"),
     });
     assert.match(payload.content, /<@&role-1>/);
-    assert.match(payload.embeds[0]!.toJSON().description ?? "", /locked/i);
+    assert.match(payload.embeds[0]!.toJSON().description ?? "", /gesloten/i);
   });
 
   it("does not mention the role on the post-race results message", () => {
@@ -133,13 +129,13 @@ describe("F1 reminder presentation", () => {
       constructorStandings: [{ position: 1, name: "McLaren", team: "McLaren", points: 380 }],
       pitStops: [],
     };
-    const payload = buildResultsPayload({ meeting, results, timezone: tz });
+    const payload = buildResultsPayload({ meeting, results });
     assert.equal(payload.content, "");
     assert.doesNotMatch(payload.content, /<@&/);
     const json = payload.embeds[0]!.toJSON();
     const names = (json.fields ?? []).map((field) => field.name);
-    assert.ok(names.includes("Race result"));
-    assert.ok(names.includes("Drivers championship"));
+    assert.ok(names.includes("Uitslag"));
+    assert.ok(names.includes("Rijderskampioenschap"));
     assert.equal(payload.components.length, 1);
   });
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PermissionFlagsBits } from "discord.js";
+import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import {
   assertEmbedsWithinDiscordLimits,
   DISCORD_EMBED_DESCRIPTION_LIMIT,
@@ -12,7 +12,7 @@ import {
   formatUserEmbeds,
 } from "./format.js";
 import { inspectRole } from "./inspect.js";
-import { RELEVANT_PERMISSIONS } from "./flags.js";
+import { permissionLabel, RELEVANT_PERMISSIONS } from "./flags.js";
 import { CLIPPY_SERVER_POLICY } from "./serverPolicy.js";
 import type { Finding, GuildSnapshot, RoleSnapshot, UserInspection } from "./types.js";
 
@@ -56,6 +56,11 @@ function snapshot(roles: RoleSnapshot[]): GuildSnapshot {
 }
 
 describe("formatAuditEmbeds", () => {
+  it("rejects embeds exceeding the total message character limit", () => {
+    const embeds = [new EmbedBuilder().setDescription("a".repeat(3001)), new EmbedBuilder().setDescription("b".repeat(3000))];
+    assert.throws(() => assertEmbedsWithinDiscordLimits(embeds), /total character limit/);
+  });
+
   it("truncates within Discord limits and reports omitted findings", () => {
     const findings: Finding[] = Array.from({ length: 80 }, (_, i) => ({
       severity: "fail",
@@ -70,8 +75,8 @@ describe("formatAuditEmbeds", () => {
     assert.ok(
       packed.some(
         (embed) =>
-          (embed.description?.includes("…and ") ?? false) ||
-          embed.fields?.some((field) => field.value.includes("…and "))
+          (embed.description?.includes("…en nog ") ?? false) ||
+          embed.fields?.some((field) => field.value.includes("…en nog "))
       )
     );
     for (const embed of packed) {
@@ -103,11 +108,11 @@ describe("effective permission formatting", () => {
     };
     const [embed] = formatUserEmbeds(inspection);
     const json = embed.toJSON();
-    const field = json.fields?.find((entry) => entry.name.includes("Effective"));
+    const field = json.fields?.find((entry) => entry.name.includes("Effectieve"));
     assert.ok(field);
-    assert.match(field!.value, /✅ View Channel/);
-    assert.match(field!.value, /❌ Mention Everyone/);
-    assert.doesNotMatch(field!.value, /✅ Mention Everyone/);
+    assert.match(field!.value, new RegExp(`✅ ${permissionLabel(PermissionFlagsBits.ViewChannel)}`));
+    assert.match(field!.value, new RegExp(`❌ ${permissionLabel(PermissionFlagsBits.MentionEveryone)}`));
+    assert.doesNotMatch(field!.value, new RegExp(`✅ ${permissionLabel(PermissionFlagsBits.MentionEveryone)}`));
     assertEmbedsWithinDiscordLimits([embed]);
   });
 
@@ -127,10 +132,10 @@ describe("effective permission formatting", () => {
       notes: [],
     };
     const [embed] = formatUserEmbeds(inspection);
-    const notes = embed.toJSON().fields?.find((entry) => entry.name === "Notes")?.value ?? "";
-    assert.match(notes, /Administrator/);
-    assert.match(notes, /owner/i);
-    assert.match(notes, /timed out/i);
+    const notes = embed.toJSON().fields?.find((entry) => entry.name === "Notities")?.value ?? "";
+    assert.match(notes, new RegExp(permissionLabel(PermissionFlagsBits.Administrator)));
+    assert.match(notes, /eigenaar/i);
+    assert.match(notes, /time-out/i);
   });
 
   it("gracefully reports when effective permissions cannot be computed", () => {
@@ -149,8 +154,8 @@ describe("effective permission formatting", () => {
       notes: ["permissionsFor returned null"],
     };
     const [embed] = formatUserEmbeds(inspection);
-    const field = embed.toJSON().fields?.find((entry) => entry.name.includes("Effective"));
-    assert.match(field!.value, /Could not compute/);
+    const field = embed.toJSON().fields?.find((entry) => entry.name.includes("Effectieve"));
+    assert.match(field!.value, /niet berekenen/);
   });
 });
 
@@ -171,11 +176,11 @@ describe("role and channel formatting", () => {
     assert.ok(inspection!.omittedOverrides > 0);
     const [embed] = formatRoleEmbeds(inspection!);
     const json = embed.toJSON();
-    const overrides = json.fields?.find((field) => field.name.includes("overrides"));
+    const overrides = json.fields?.find((field) => field.name.toLowerCase().includes("overschrijvingen"));
     assert.ok(overrides);
-    assert.match(overrides!.value, /…and \d+ more/);
+    assert.match(overrides!.value, /…en nog \d+/);
     assert.ok(overrides!.value.length <= DISCORD_EMBED_FIELD_VALUE_LIMIT);
-    assert.match(json.fields?.find((field) => field.name.includes("Manageability"))?.value ?? "", /manageability|hierarchy|edit/i);
+    assert.match(json.fields?.find((field) => field.name.includes("Beheerbaarheid"))?.value ?? "", /beheer|hiërarchie|aanpass/i);
   });
 
   it("labels manageability separately from inspectability when the bot member is unknown", () => {
@@ -201,9 +206,9 @@ describe("role and channel formatting", () => {
     );
     assert.ok(inspection);
     const [embed] = formatRoleEmbeds(inspection!);
-    const manage = embed.toJSON().fields?.find((field) => field.name.includes("Manageability"))?.value ?? "";
-    const notes = embed.toJSON().fields?.find((field) => field.name === "Notes")?.value ?? "";
-    assert.match(manage, /unknown/i);
+    const manage = embed.toJSON().fields?.find((field) => field.name.includes("Beheerbaarheid"))?.value ?? "";
+    const notes = embed.toJSON().fields?.find((field) => field.name === "Notities")?.value ?? "";
+    assert.match(manage, /onbekend/i);
     assert.match(notes, /inspect/i);
   });
 });
@@ -242,13 +247,13 @@ describe("formatChannelEmbeds", () => {
       ],
       botEffective: [{ bit: PermissionFlagsBits.ViewChannel, allowed: false }],
       botCanView: false,
-      notes: ["Clippy cannot view this channel. Cached overwrite facts are still shown."],
+      notes: ["Clippy kan dit kanaal niet bekijken. Overschrijvingen uit de cache worden nog getoond."],
     });
     const json = embed.toJSON();
-    const overwrites = json.fields?.find((field) => field.name.includes("overwrites"))?.value ?? "";
+    const overwrites = json.fields?.find((field) => field.name.toLowerCase().includes("overschrijvingen"))?.value ?? "";
     assert.match(overwrites, /@everyone/);
-    assert.match(overwrites, /member-specific/);
-    assert.match(json.fields?.find((field) => field.name === "Notes")?.value ?? "", /cannot view/i);
+    assert.match(overwrites, /lidspecifiek/);
+    assert.match(json.fields?.find((field) => field.name === "Notities")?.value ?? "", /niet bekijken/i);
     assertEmbedsWithinDiscordLimits([embed]);
   });
 });

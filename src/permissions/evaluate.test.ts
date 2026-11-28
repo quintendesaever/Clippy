@@ -1,3 +1,4 @@
+import { permissionLabel } from "./flags.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PermissionFlagsBits } from "discord.js";
@@ -91,7 +92,7 @@ describe("evaluateAudit failures", () => {
       })
     );
     assert.equal(finding(result, "everyone_high_risk_base")?.severity, "fail");
-    assert.match(finding(result, "everyone_high_risk_base")!.detail, /Mention Everyone/);
+    assert.match(finding(result, "everyone_high_risk_base")!.detail, new RegExp(permissionLabel(PermissionFlagsBits.MentionEveryone)));
     assert.ok(!codes(result, "ok").includes("everyone_base_clean"));
   });
 
@@ -108,7 +109,7 @@ describe("evaluateAudit failures", () => {
       })
     );
     assert.equal(finding(result, "everyone_high_risk_overwrite")?.severity, "fail");
-    assert.match(finding(result, "everyone_high_risk_overwrite")!.detail, /Manage Channels/);
+    assert.match(finding(result, "everyone_high_risk_overwrite")!.detail, new RegExp(permissionLabel(PermissionFlagsBits.ManageChannels)));
     assert.match(finding(result, "everyone_high_risk_overwrite")!.detail, /welcome/);
   });
 
@@ -307,7 +308,7 @@ describe("evaluateAudit warnings and expected aggregates", () => {
   it("warns when role or channel fetch was incomplete", () => {
     const result = evaluateAudit(guild({ rolesFetchIncomplete: true, channelsFetchIncomplete: true }));
     assert.equal(finding(result, "incomplete_fetch")?.severity, "warn");
-    assert.match(finding(result, "incomplete_fetch")!.detail, /roles and channels/);
+    assert.match(finding(result, "incomplete_fetch")!.detail, /rollen en kanalen/);
   });
 
   it("sorts failures before warnings", () => {

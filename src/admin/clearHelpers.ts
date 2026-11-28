@@ -39,13 +39,13 @@ export function formatClearResult(
   skippedPinned: number,
   skippedOld: number
 ): string {
-  const parts = [`Deleted **${deleted}** message(s).`];
+  const parts = [`**${deleted}** bericht(en) verwijderd.`];
   const skipped = skippedPinned + skippedOld;
   if (skipped > 0) {
     const reasons: string[] = [];
-    if (skippedPinned > 0) reasons.push(`${skippedPinned} pinned`);
-    if (skippedOld > 0) reasons.push(`${skippedOld} older than 14 days`);
-    parts.push(`Skipped ${skipped} (${reasons.join(", ")}).`);
+    if (skippedPinned > 0) reasons.push(`${skippedPinned} vastgezet`);
+    if (skippedOld > 0) reasons.push(`${skippedOld} ouder dan 14 dagen`);
+    parts.push(`${skipped} overgeslagen (${reasons.join(", ")}).`);
   }
   return parts.join(" ");
 }

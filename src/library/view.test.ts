@@ -11,9 +11,9 @@ describe("buildLibraryDescription", () => {
       closeMinutes: 1320,
       visits: [],
     });
-    assert.match(empty, /Europe\/Brussels/);
-    assert.match(empty, /08:00–22:00/);
-    assert.match(empty, /No visits planned yet/);
+    assert.match(empty, /Open <t:1789538400:t>–<t:1789588800:t>/);
+    assert.doesNotMatch(empty, /`|Europe\/Brussels/);
+    assert.match(empty, /Nog geen bezoeken gepland/);
 
     const filled = buildLibraryDescription({
       dayKey: "2026-09-16",
@@ -38,8 +38,8 @@ describe("buildLibraryDescription", () => {
     const aliceAt = filled.indexOf("Alice");
     const bobAt = filled.indexOf("Bob");
     assert.ok(aliceAt >= 0 && bobAt > aliceAt);
-    assert.match(filled, /09:00–12:00/);
-    assert.match(filled, /13:00–15:00/);
+    assert.match(filled, /<t:1789542000:t>–<t:1789552800:t>/);
+    assert.match(filled, /<t:1789556400:t>–<t:1789563600:t>/);
   });
 });
 
@@ -47,6 +47,7 @@ describe("buildDisabledLibraryPayload", () => {
   it("has no action row so plan/clear cannot be used", () => {
     const disabled = buildDisabledLibraryPayload();
     assert.equal(disabled.components.length, 0);
-    assert.match(disabled.embeds[0]?.data.description ?? "", /disabled/i);
+    assert.match(disabled.embeds[0]?.data.description ?? "", /staat uit/i);
+    assert.equal(disabled.embeds[0]?.data.title, "📚 Bibliotheek");
   });
 });
