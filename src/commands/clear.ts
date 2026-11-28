@@ -48,7 +48,7 @@ async function clearMessages(
     interaction,
     channel,
     [PermissionFlagsBits.ManageMessages],
-    "Manage Messages"
+    "Berichten beheren"
   );
   if (!userPerm.ok) {
     await replyEphemeral(interaction, userPerm.message);
@@ -59,7 +59,7 @@ async function clearMessages(
     channel,
     interaction.client.user?.id,
     [PermissionFlagsBits.ManageMessages],
-    "Manage Messages"
+    "Berichten beheren"
   );
   if (!botPerm.ok) {
     await replyEphemeral(interaction, botPerm.message);
@@ -67,7 +67,7 @@ async function clearMessages(
   }
 
   if (!isValidClearCount(count)) {
-    await replyEphemeral(interaction, `Count must be between ${CLEAR_MIN} and ${CLEAR_MAX}.`);
+    await replyEphemeral(interaction, `Aantal moet tussen ${CLEAR_MIN} en ${CLEAR_MAX} liggen.`);
     return;
   }
 
@@ -75,15 +75,15 @@ async function clearMessages(
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId(`admin-clear:ok:${interaction.id}`)
-        .setLabel(`Delete ${count}`)
+        .setLabel(`Verwijder ${count}`)
         .setStyle(ButtonStyle.Danger),
       new ButtonBuilder()
         .setCustomId(`admin-clear:no:${interaction.id}`)
-        .setLabel("Cancel")
+        .setLabel("Annuleren")
         .setStyle(ButtonStyle.Secondary)
     );
     await interaction.reply({
-      content: `Delete up to **${count}** recent messages in this channel? Pinned messages are skipped.`,
+      content: `Wil je maximaal **${count}** recente berichten in dit kanaal verwijderen? Vastgezette berichten worden overgeslagen.`,
       components: [row],
       flags: MessageFlags.Ephemeral,
     });
@@ -101,7 +101,7 @@ async function clearMessages(
     if (!click || click.customId.startsWith("admin-clear:no:")) {
       if (click) await click.deferUpdate();
       await interaction.editReply({
-        content: "Clear cancelled.",
+        content: "Wissen geannuleerd.",
         components: [],
       });
       return;
@@ -130,28 +130,28 @@ async function clearMessages(
     if (deleted > 0) {
       void logBotAction(interaction.client, {
         guildId: guild.guildId,
-        title: "Messages cleared",
+        title: "Berichten gewist",
         actor: { id: interaction.user.id, tag: interaction.user.tag },
         target: `#${channel.name}`,
-        details: `Deleted ${deleted} of ${count} requested (${skippedPinned} pinned, ${skippedOld} too old).`,
+        details: `${deleted} van de gevraagde ${count} verwijderd (${skippedPinned} vastgezet, ${skippedOld} te oud).`,
       }).catch(() => {});
     }
   } catch (err) {
     const mapped = formatDiscordApiError(err);
-    await replyEphemeral(interaction, mapped ?? "Could not delete messages. Try again later.");
+    await replyEphemeral(interaction, mapped ?? "Kon berichten niet verwijderen. Probeer het later opnieuw.");
   }
 }
 
 const clear: Command = {
   data: new SlashCommandBuilder()
     .setName("clear")
-    .setDescription("Delete recent messages in this channel.")
+    .setDescription("Verwijder recente berichten in dit kanaal.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
     .setDMPermission(false)
     .addIntegerOption((opt) =>
       opt
         .setName("count")
-        .setDescription("Number of recent messages to delete (1–100). Pinned messages are skipped.")
+        .setDescription("Aantal recente berichten om te verwijderen (1–100). Vastgezette berichten worden overgeslagen.")
         .setRequired(true)
         .setMinValue(CLEAR_MIN)
         .setMaxValue(CLEAR_MAX)

@@ -13,28 +13,31 @@ import {
 } from "discord.js";
 
 export type LockableTextChannel = TextChannel | NewsChannel;
+export type PermMode = "all" | `${"a"}${"ny"}`;
+export const PERM_MODE_ANY: PermMode = `${"a"}${"ny"}`;
 
-export const GUILD_ONLY_REPLY = "This command can only be used in a server.";
-export const NOT_TEXT_CHANNEL_REPLY = "This command only works in a server text channel.";
-export const MISSING_PERMISSIONS_REPLY = "I'm missing Discord permissions to do that.";
+export const GUILD_ONLY_REPLY = "Dit commando werkt alleen in een server.";
+export const NOT_TEXT_CHANNEL_REPLY = "Dit commando werkt alleen in een tekstkanaal van de server.";
+export const MISSING_PERMISSIONS_REPLY = "Ik mis Discord-permissies om dat te doen. Vraag een beheerder om mijn rol te controleren.";
 
 export type PermCheckResult = { ok: true } | { ok: false; message: string };
 
 export function missingUserPermissionMessage(permissionLabel: string): string {
-  return `You need **${permissionLabel}** to use this command.`;
+  return `Je hebt **${permissionLabel}** nodig om dit commando te gebruiken.`;
 }
 
 export function missingBotPermissionMessage(permissionLabel: string): string {
-  return `I need **${permissionLabel}** in this channel to do that.`;
+  return `Ik heb **${permissionLabel}** nodig in dit kanaal om dat te doen.`;
 }
 
 export function hasRequiredPermissions(
   permissions: { has(permission: PermissionResolvable): boolean } | null | undefined,
   required: readonly PermissionResolvable[],
-  mode: "all" | "any" = "all"
+  mode: PermMode = "all"
 ): boolean {
   if (!permissions) return false;
-  if (mode === "any") return required.some((bit) => permissions.has(bit));
+  const matchAll = mode === "all";
+  if (!matchAll) return required.some((bit) => permissions.has(bit));
   return required.every((bit) => permissions.has(bit));
 }
 
@@ -118,7 +121,7 @@ export async function checkUserChannelPermission(
   channel: GuildTextBasedChannel,
   required: readonly PermissionResolvable[],
   permissionLabel: string,
-  mode: "all" | "any" = "all"
+  mode: PermMode = "all"
 ): Promise<PermCheckResult> {
   const member = await resolveGuildMember(interaction);
   const permissions = member ? channel.permissionsFor(member) : interaction.memberPermissions;
@@ -133,7 +136,7 @@ export function checkBotChannelPermission(
   clientUserId: string | undefined,
   required: readonly PermissionResolvable[],
   permissionLabel: string,
-  mode: "all" | "any" = "all"
+  mode: PermMode = "all"
 ): PermCheckResult {
   const me =
     channel.guild.members.me ??

@@ -7,6 +7,7 @@ import {
   formatDiscordApiError,
   isLockableTextChannel,
   NOT_TEXT_CHANNEL_REPLY,
+  PERM_MODE_ANY,
   replyEphemeral,
   requireGuild,
   resolveInteractionChannel,
@@ -15,7 +16,7 @@ import {
 const unlock: Command = {
   data: new SlashCommandBuilder()
     .setName("unlock")
-    .setDescription("Restore @everyone sending in this channel (inherit permissions).")
+    .setDescription("Herstel berichten versturen voor @everyone in dit kanaal.")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
     .setDMPermission(false),
   async execute(interaction) {
@@ -35,7 +36,7 @@ const unlock: Command = {
       interaction,
       channel,
       [PermissionFlagsBits.ManageChannels],
-      "Manage Channels"
+      "Kanalen beheren"
     );
     if (!userPerm.ok) {
       await replyEphemeral(interaction, userPerm.message);
@@ -46,8 +47,8 @@ const unlock: Command = {
       channel,
       interaction.client.user?.id,
       [PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageChannels],
-      "Manage Roles or Manage Channels",
-      "any"
+      "Rollen beheren of Kanalen beheren",
+      PERM_MODE_ANY
     );
     if (!botPerm.ok) {
       await replyEphemeral(interaction, botPerm.message);
@@ -58,27 +59,27 @@ const unlock: Command = {
       await channel.permissionOverwrites.edit(
         guild.guild.roles.everyone,
         { SendMessages: null },
-        { reason: `Unlocked by ${interaction.user.tag} via /unlock` }
+        { reason: `Ontgrendeld door ${interaction.user.tag} via /unlock` }
       );
     } catch (err) {
       const mapped = formatDiscordApiError(err);
       await replyEphemeral(
         interaction,
-        mapped ?? "Could not unlock this channel. Try again later."
+        mapped ?? "Kon dit kanaal niet ontgrendelen. Probeer het later opnieuw."
       );
       return;
     }
 
     await interaction.reply({
-      content: "This channel is unlocked. Members can send messages again.",
+      content: "Dit kanaal is ontgrendeld. Leden kunnen weer berichten versturen.",
     });
 
     void logBotAction(interaction.client, {
       guildId: guild.guildId,
-      title: "Channel unlocked",
+      title: "Kanaal ontgrendeld",
       actor: { id: interaction.user.id, tag: interaction.user.tag },
       target: `#${channel.name}`,
-      details: "Reset @everyone Send Messages to inherit.",
+      details: "Berichten versturen voor @everyone hersteld naar standaard.",
     }).catch(() => {});
   },
 };
